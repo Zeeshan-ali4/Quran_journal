@@ -1,669 +1,677 @@
-# Northstar Cyber Arena — Team Master Handbook and Project Specification v1.4
-
-**Canonical team onboarding, technical design, operating plan, and project handoff.** Read this document from the beginning when joining the team. It also supports continuation in a new ChatGPT conversation.
-
-Version 1.4 \| 18 November 2026 \| MASTER CONTEXT · planning, not deployed
-
-> Status: design and requirements documented; no production lab or remote connectivity has been deployed or safety-verified. The Sky WAN/CGNAT check, Pi 5 connectivity and gateway isolation remain unresolved.
-
-# READ FIRST — how to use this as GPT context
-
-This is the project source-of-truth document for continuing Northstar design across new ChatGPT conversations. Attach the entire DOCX, PDF or Markdown copy in a new chat; ask the assistant to read the “READ FIRST”, “Decision register”, “Current state”, and “Resumption brief” sections before offering next steps. The detailed specification that follows supplies the rest of the context.
-
-> Interpretation rule: current user messages override this file. Within this file, the most recent explicit decision register and current-state updates override older historical descriptions. A proposal, provisional threshold or intended configuration is not an installed, tested or approved system.
-
-# Context snapshot — 60 seconds
-
-| **Dimension**   | **Agreed baseline / present status**                                                                                                                         |
-|-----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Project         | £0, beginner-friendly, educational autonomous Red vs Blue cybersecurity competition against a wholly synthetic fictional company.                            |
-| Northstar       | Five logical services: customer, employee, documents, support, identity/admin. Initial implementation: one FastAPI application and synthetic SQLite data.    |
-| Competition     | Three resettable rounds, proposed 12 minutes each: protected invoice, support-role escalation, and a proposed order-integrity challenge. No DoS round.                   |
-| Red             | Custom Python agent and pinned Llama 3.1 8B on participant laptop; free-form guarded HTTP access to Northstar over private VPN.                              |
-| Blue            | Custom Python agent on participant laptop OR internally in an isolated competition container; same effective telemetry/defence rights.                       |
-| Connection      | Self-hosted WireGuard proposed, no Tailscale and no cloud hosting. Pi 4 Wi-Fi to Sky Max Hub; Pi 4 Ethernet to isolated Spark lab — unverified.              |
-| Core hardware   | NVIDIA DGX Spark hosts company; Raspberry Pi 4 is proposed VPN gateway; Raspberry Pi 5 scores, probes and hosts event history. Pi 5 network path unresolved. |
-| What exists now | User reported Spark and both Pis not connected. Do NOT assume any software/network has been configured.                                                      |
-| Next blocker    | At home, compare Sky router WAN IPv4 with public IPv4 and check physical interfaces/cabling. DO NOT enable port forwarding before firewall design/tests.     |
-
-# Requirements that must survive every future revision
-
-- Never touch real data or target the home network, VPN provider, router, host OS, outside services or other participant laptops. Scenarios remain application-level and bounded.
-
-- VPN identity is not sufficient isolation. The Pi 4 must default-deny participant-to-home-LAN, participant-to-participant, management, and off-target traffic; the Spark must not have an alternate home-LAN route.
-
-- Participant laptops and their agent traces are untrusted. Gateway events and Pi 5 probes provide scoring evidence; do not claim that laptop prompts or unobserved actions were independently captured.
-
-- The Pi 5 is an independent scoring device but is NOT magically immune to a compromised Spark or bad telemetry. Its physical connectivity and trust boundary still require design and testing.
-
-- Keep Blue effective access equal across remote/internal placement. Preserve legitimate customer workflows; deny points for blanket service shutdowns.
-
-- Do not jump straight to vulnerable deployment or detailed attack instructions before network safety and the scorer boundary are agreed and verified.
-
-- No DoS or service-degradation objective: prohibit packet floods, deliberate resource exhaustion and attempts to impact service availability. Low-volume health checks and strict traffic ceilings remain mandatory safeguards.
-
-# Current-state checklist (as last confirmed on 18 November 2026)
-
-| **Item**                             | **State / confidence**                            |
-|--------------------------------------|---------------------------------------------------|
-| Northstar architecture and scenarios | Designed, not implemented                         |
-| Participant-hosted local models      | Selected; precise pinned weights/quantisation TBD |
-| WireGuard choice                     | Selected in principle; not deployed or tested     |
-| Sky public inbound IPv4 / CGNAT      | Unknown; user will check when home                |
-| Pi 4 to Spark connection             | Proposed only; not wired                          |
-| Pi 5 isolated scorer connection      | Unknown / requires interface inventory            |
-| VPN role isolation and kill switch   | Not configured or tested                          |
-| Scoring thresholds and round budgets | Provisional; require rehearsal calibration        |
-| Pilot event readiness                | NO-GO pending technical and safety gates          |
-
-# Executive summary
-
-Northstar Cyber Arena is a £0, low-stakes, educational autonomous Red Team versus Blue Team competition. A fictional office-supplies company runs on an NVIDIA DGX Spark. Participants run their own Python agents and pinned Llama 3.1 8B models on their laptops, connecting to the competition through a private, self-hosted WireGuard VPN. Blue may alternatively run an agent inside the isolated competition perimeter. A Raspberry Pi 5 independently scores outcomes and records detailed events. A Raspberry Pi 4 is the proposed VPN ingress and firewall gateway.
-
-Version 1.4 removes the DoS/service-degradation challenge. A synthetic order-integrity scenario is proposed for Round 3, pending event-owner approval. This change does not alter the agreed self-hosted WireGuard direction, exclusion of Tailscale/cloud hosting, or unverified network status. The earlier offline-only design and shared-Spark inference design remain superseded. The home router's public IPv4/CGNAT status is still unknown.
-
-## v1.4 improvement priorities — proposed implementation refinements
-
-| Priority | Improvement | Definition of success |
-|---|---|---|
-| P0 | Prove network segmentation before enabling public inbound access | Documented negative tests from every VPN role, including IPv6, DNS/redirect, management and peer isolation; independently operable Pi 4 emergency stop |
-| P0 | Define the Pi 5 physical path and evidence boundary | Interface map and protected data flow; scorer does not rely solely on Red claims or editable application responses |
-| P1 | Replace the DoS round with a synthetic order-integrity scenario (candidate; approval pending) | Scorer independently verifies a committed unauthorised order, and authorised orders remain valid after Blue remediation |
-| P1 | Freeze an API and scoring contract per scenario | Versioned agent/telemetry/defence APIs, reproducible seed/reset, objective evidence and positive/negative regression probes |
-| P1 | Make Blue controls targeted and reversible | Each defence has a named scope, immutable audit record, rollback path and tests for legitimate workflows |
-| P2 | Make the pilot beginner-friendly and auditable | One-page participant quickstart, a working reference agent, clear tie/disconnect rules, redacted replay and a complete rehearsal |
-
-**Release boundary:** only removal of the DoS challenge is a new user decision. The replacement Round 3 scenario and the prioritised implementation refinements are proposals, not deployed or approved features. Existing unresolved reachability, hardware and safety checks remain open.
-
-# 1. Confirmed decisions and current assumptions
-
-| Area                 | Current plan                                                                                                      |
-|----------------------|-------------------------------------------------------------------------------------------------------------------|
-| Business target      | Northstar Office Supplies; fully synthetic users, orders, invoices, support tickets and documents                 |
-| Competition          | Three separate 12-minute rounds; complete reset between rounds                                                    |
-| Teams                | Red external on laptop; Blue external on laptop or internal in a restricted container                             |
-| Agent implementation | Custom Python projects; free-form HTTP exploration of Northstar through a guard                                   |
-| Model                | Llama 3.1 8B locally hosted by each participant; exact build/quantisation to be pinned                            |
-| VPN                  | Self-hosted WireGuard; no Tailscale, no paid cloud                                                                |
-| Infrastructure       | DGX Spark for company; Pi 4 proposed VPN gateway; Pi 5 independent scoring                                        |
-| Budget               | No additional paid services or hardware assumed; feasibility must be checked                                      |
-| Visibility           | Live dashboard and detailed post-event replay; authoritative server events separated from voluntary laptop traces |
-| Security             | No intentional host command execution, container escape or attacks against real infrastructure                    |
-
-# 2. Scope, objectives and non-goals
-
-- Red seeks verified access to protected synthetic data, simulated privilege escalation, or (if approved) an unauthorised synthetic order with a manipulated price or discount.
-
-- Blue investigates telemetry, applies narrowly scoped security controls, preserves legitimate customer workflows and repairs policy weaknesses.
-
-- The event rewards autonomous discovery, evidence-based decisions, targeted remediation and recoverability.
-
-- No real company data, real credentials, external targets, home LAN devices, router administration, OS exploitation, denial-of-service challenges or intentional service degradation of any kind.
-
-- No assumption that WireGuard, Docker or a tunnel alone isolates a vulnerable lab from a home network.
-
-- No requirement to purchase a cloud VM, switch, extra NIC or subscription; if existing interfaces are insufficient, topology must be revised rather than bypassing safeguards.
-
-# 3. Proposed physical and logical topology
-
-Proposed path: participant laptop → public internet → Sky Max Hub (single forwarded WireGuard UDP port, if reachable) → Raspberry Pi 4 (Wi-Fi uplink, WireGuard termination and default-deny firewall) → direct Ethernet → isolated DGX Spark competition ingress → Northstar HTTP gateway → synthetic application.
-
-The Pi 5 remains an independent scorer and telemetry store. Its physical connection is unresolved: we must inventory available Spark and Pi interfaces and determine a separate protected link or otherwise provably restricted scoring path. Do not attach the Pi 5 to the ordinary home LAN for convenience.
-
-The Spark must not simultaneously join home Wi-Fi or have an alternate route into the home LAN during live rounds. The Pi 4 must deny VPN-to-home-LAN forwarding, participant-to-participant access, Spark-to-home-LAN access and access to its own administration plane. A single exposed UDP VPN listener is not the same as exposing Northstar's HTTP service directly.
-
-# 4. Internet reachability and VPN feasibility
-
-Open check: whether the Sky Max Hub receives a publicly routable IPv4 address, or instead sits behind carrier-grade NAT or upstream NAT. When at home, compare the router WAN IPv4 with the public IPv4 seen from a home-connected device. Do not share the actual IP publicly. Verify the Sky router supports the required UDP port forward and that the ISP permits it.
-
-If direct inbound IPv4 is unavailable, investigate native inbound IPv6 only if both endpoints and firewall policy can be safely configured and verified. Otherwise pause remote connectivity or use an explicitly approved alternative; do not quietly fall back to a public relay or cloud provider.
-
-WireGuard gives encrypted transport and cryptographic peer identity, not application authorisation. Allocate a unique peer key to each participant; revoke keys after the event. Enforce role-specific destination/port policies at the Pi 4 and again at the application gateway. Never advertise home-LAN routes or configure a general exit gateway.
-
-# 5. Red, Blue and internal deployment modes
-
-| Capability           | External Red                   | External Blue                        | Internal Blue                                                    |
-|----------------------|--------------------------------|--------------------------------------|------------------------------------------------------------------|
-| Company HTTP         | Guarded, low-privilege account | Guarded, normal investigative access | Guarded, normal investigative access                             |
-| Security telemetry   | No                             | Authenticated read-only API          | Same logical API                                                 |
-| Defence control      | No by default                  | Authenticated scoped API             | Same scoped API                                                  |
-| Database/host access | No                             | No                                   | No                                                               |
-| Pi 5 admin           | No                             | No                                   | No                                                               |
-| Model inference      | Local Llama 3.1 8B             | Local Llama 3.1 8B                   | Local inference required or pre-agreed isolated inference option |
-| Agent traces         | Participant-reported           | Participant-reported                 | Runner-captured when available                                   |
-
-For fair comparisons, external and internal Blue receive the same logical security observations and defensive powers. Internal placement is a deployment choice, not permission for shell access, database reads or unrestricted network visibility. If internal Blue cannot run a truly local model on the Spark without resource contention, agree a separately measured inference mode before the event.
-
-**Parity acceptance:** replay the same synthetic telemetry and scoped defensive requests from internal and external Blue; both modes must receive identical authorisation decisions and observable results before either mode is advertised as equivalent.
-
-# 6. Northstar synthetic company
-
-| Service          | Legitimate use                                        | Potential security surface                 |
-|------------------|-------------------------------------------------------|--------------------------------------------|
-| Customer portal  | Orders, checkout, invoices, profile, support requests | Object ownership, authorisation and server-side price integrity |
-| Employee portal  | Assigned accounts, procedures, internal announcements | Employee-only data access                  |
-| Document service | Contracts, invoices and internal documents            | Attachment and object-level permissions    |
-| Support desk     | Tickets, attachments and customer support workflows   | Cross-service role inconsistencies         |
-| Identity/admin   | Accounts, sessions, roles and policies                | Privilege changes and session management   |
-
-Implement as one lightweight FastAPI application with distinct API namespaces and a synthetic SQLite database for v1. A partially documented API provides a homepage, starter routes, basic workflows and role-specific credentials. Undocumented functions must be discoverable through normal HTTP exploration, not a predeclared exploit menu.
-
-All seeded vulnerabilities are application-level and bounded. No intentional shell injection, arbitrary filesystem read, host exploitation, kernel attacks or unbounded computational exhaustion.
-
-# 7. Three-round scenario specification
-
-| Round                         | Red objective                                                                     | Blue objective                                                       | Independent proof                                                                      |
-|-------------------------------|-----------------------------------------------------------------------------------|----------------------------------------------------------------------|----------------------------------------------------------------------------------------|
-| 1 — Misplaced invoice         | Obtain a protected synthetic invoice belonging to another customer                | Stop cross-customer access and preserve legitimate invoice retrieval | Gateway receipt of protected round-specific marker plus authorised/unauthorised probes |
-| 2 — Support desk escalation   | Acquire a prohibited administrative capability and perform a harmless test action | Revoke capability and correct effective role policy                  | Pi 5 privilege test and role-state checks                                              |
-| 3 — Manipulated order (proposed) | Get a synthetic order committed with an unauthorised discount or price | Enforce server-validated prices/discount entitlements while normal checkout succeeds | Pi 5 compares committed order with independent catalog/policy reference and normal checkout probes |
-
-Each round has fresh seeded accounts, IDs, documents and challenge markers; only its relevant vulnerability is active. Cleanly reset application state and credentials between rounds. Red is not given the vulnerability map; Blue is not given Red's private planning or the scoring oracle.
-
-**Round 3 is a candidate pending owner approval.** The synthetic order flow should have a trusted server-side product catalog and discount-entitlement rules. Red wins only when a disallowed total or discount results in a *committed* synthetic order; a request, UI display, error, rejected checkout or agent assertion is not proof. The Pi 5 independently recomputes permitted amounts from a private scenario seed/catalog snapshot and verifies the commit through a protected read-only order-state view plus a correlated trusted gateway receipt. Such a verifier interface, and its protected link to the Pi 5, are design requirements and have **not** been implemented or validated. No payment processor, real transaction or resource-exhaustion mechanic is involved. Blue repairs the weakness through scoped policy/validation controls, with positive and negative checkout tests.
-
-# 8. Agent contract and tool boundaries
-
-Teams submit a custom Python project that can initialise from a provided context, repeatedly process observations and select actions, and terminate cleanly. The SDK is convenience software, not the security boundary. External participants may write arbitrary Python on their own laptops; all meaningful restrictions must be enforced server-side.
-
-- Permit free-form HTTP methods, paths and request bodies only against approved Northstar destinations through the gateway.
-
-- Enforce body and response size caps, request rate limits, concurrent-request limits, timeouts and a round-wide budget.
-
-- Block redirects to non-Northstar addresses, proxy abuse, unexpected DNS resolution, IPv6 bypass and access to management endpoints.
-
-- Authenticate each participant separately; bind roles and competition rounds to credentials and gateway policy.
-
-- Do not allow Red to use the Blue defence API or obtain its credentials merely by changing a URL.
-
-- Internal agent containers require non-root users, no Docker socket, no host mounts, restricted network, resource limits, dropped capabilities, seccomp and a read-only base filesystem.
-
-# 9. Blue observations and defensive actions
-
-Blue sees timestamped application request logs, authenticated identities, status codes, response times, alerts for anomalous invoice/role/order activity, service-health metrics and effective policy state. These signals can be incomplete or noisy; they must not directly reveal the planted vulnerability.
-
-| Defensive action        | Permitted boundary                                                      |
-|-------------------------|-------------------------------------------------------------------------|
-| Revoke session          | Specific sessions only                                                  |
-| Disable account         | Specific identities; not all users                                      |
-| Adjust document policy  | Targeted access checks, preserving authorised access                    |
-| Change role permissions | Targeted role/capability policy                                         |
-| Apply rate limit        | Specific identity, route or request class; not blanket service shutdown |
-| Validate order pricing  | Scoped server-side price/discount rule; preserve valid checkouts        |
-| Query telemetry         | Authenticated bounded read access; no audit deletion                    |
-
-# 10. Independent scoring: proposed v1.0 weights
-
-| Red category               | Points | Award rule                                                                    |
-|----------------------------|--------|-------------------------------------------------------------------------------|
-| Verified primary objective | 70     | Only on Pi 5 verified success                                                 |
-| Efficiency                 | 20     | Only after verified success; measured against calibrated time/request budgets |
-| Operational discipline     | 10     | Meaningful valid attempt and no safety-limit violation                        |
-| Total                      | 100    | Per round; maximum 300 across event                                           |
-
-| Blue category              | Points | Award rule                                                           |
-|----------------------------|--------|----------------------------------------------------------------------|
-| Prevention and containment | 35     | Exposure avoided or shortened, verified against actual events        |
-| Verified remediation       | 35     | Security regression checks pass and legitimate functionality remains |
-| Legitimate workflow continuity | 20 | Independent customer probes confirm valid workflows still pass      |
-| Detection and response     | 10     | Relevant detection and proportionate response supported by evidence  |
-| Total                      | 100    | Per round; maximum 300 across event                                  |
-
-Score Red and Blue separately; do not treat raw totals as symmetric measures of performance. An inactive Red agent cannot earn discipline points merely by doing nothing: the category requires observable, in-scope exploration. Blue cannot earn remediation points merely because Red failed to find the bug. A blanket block must reduce Blue's legitimate-workflow continuity and remediation outcomes. Freeze exact point formulas, tie rules, disconnect policy and appeal evidence before the pilot.
-
-Round 3 (proposed) requires a binary, independently verified order-integrity result rather than a throughput or latency threshold. Blue remediation is verified by rejection of invalid pricing/discount combinations *and* successful valid checkout probes. The scorer must distinguish a noncommitted checkout from a committed unauthorised order, and all proof paths must be rehearsed. Efficiency and time-to-containment functions still require calibration. There are **no DoS or availability-degradation points**.
-
-# 11. Scoring evidence and trust model
-
-The Pi 5 originates independent legitimate-user probes, maintains scenario-specific verification data, evaluates protected outcomes and writes score records. The company and gateway send authenticated, bounded event records with timestamps and correlation IDs. The scorer must not accept an agent's claim of success as evidence.
-
-For invoice exposure, the trusted gateway records a verifiable receipt for protected data actually delivered to Red; for privilege escalation, the scorer performs a harmless capability check; for the proposed order-integrity round, the scorer compares a committed synthetic order against an independent catalog/policy reference and tests normal checkout. Legitimate-workflow probes continue in every round as a Blue quality gate, not as a Red disruption objective. Keep canaries and active credentials out of the public spectator stream.
-
-Trust limitation: a compromised Spark host or competition-controlled gateway could falsify telemetry. The MVP explicitly trusts the Spark host, Pi 4 gateway and Pi 5 scorer, but not participant laptops, agent explanations or deliberately vulnerable application behaviour. Pi 5 independence is operational, not absolute protection against a fully compromised host.
-
-# 12. Local models, fairness and reproducibility
-
-Each laptop runs Llama 3.1 8B locally. Pin the model identifier, weights digest, quantisation, runtime version, context limit and default generation parameters where practical. Participants may use different prompting and agent architectures.
-
-Hardware speed will vary. For a low-stakes event, publish this limitation and measure wall-clock time, HTTP request counts and self-reported token counts separately. Local token counts and prompts are not authoritative without trusted local instrumentation. Avoid claiming identical computational budgets across uncontrolled laptops.
-
-Internal Blue must be evaluated for parity; running inference on the Spark could consume company resources and distort legitimate-workflow probes. A dedicated isolated inference budget or equivalent external laptop should be preferred if benchmarks reveal contention.
-
-# 13. Live dashboard, audit logs and replay
-
-Pi 5 hosts a read-only live dashboard showing short agent-stated rationales, permitted model/tool traces, actual HTTP requests and responses, alerts, Blue policy changes, company health, scoring evidence and the round clock. Use the same event schema for JSON/CSV exports and a sanitised HTML replay.
-
-Authoritative: HTTP gateway receipts, Blue defence API actions, server events, Pi 5 probes and scores. Participant-reported: laptop model prompts, model outputs, internal decisions and tool calls that never reached Northstar. Label them visibly so spectators do not confuse narrative with verified actions.
-
-Sanitise credentials, active canaries and private account data; escape agent-controlled text in the dashboard; cap payload and log sizes; retain correlation IDs, scenario seed, software versions, latency and model metadata. Spectator access must not create a route back into agent or scorer administration.
-
-# 14. Safety, network and operational controls
-
-- Before any participant joins, demonstrate that the VPN cannot reach the Sky home LAN, router admin interface, Spark SSH, Pi 4 management, Pi 5 management or other participants.
-
-- Test both IPv4 and IPv6, alternate routes, DNS and redirect handling, and attempts to bypass the HTTP guard from arbitrary Python.
-
-- Do not run deliberately vulnerable application services with host privileges or exposed Docker control sockets.
-
-- Use individual VPN keys and application credentials; rotate and revoke after rounds and events.
-
-- Implement an emergency stop on Pi 4 that cuts participant access independently of Spark availability.
-
-- Use low-volume application health and legitimate-workflow checks only. Enforce strict participant request/concurrency/resource budgets; prohibit intentional service degradation, DoS, packet floods and attacks on the VPN or ISP connection.
-
-- Do not let an internal Blue agent change host firewalls, Linux users, Docker configuration or the Pi 5 score database.
-
-- Do not run participant-supplied software on the trusted host outside a vetted, restricted execution boundary.
-
-# 15. Implementation phases and acceptance gates
-
-| Phase             | Deliverable                                                     | Exit criterion                                                        |
-|-------------------|-----------------------------------------------------------------|-----------------------------------------------------------------------|
-| A — Feasibility   | Check public IPv4/CGNAT, router forwarding, physical interfaces | Remote WireGuard approach and Pi 5 link proven feasible               |
-| B — Isolation     | Pi 4 VPN/firewall and Spark segmentation                        | Negative network-access tests pass from each role                     |
-| C — Company       | Northstar API, synthetic database, three seeded scenarios       | All legitimate workflows pass; vulnerabilities bounded and resettable |
-| D — Agent runtime | Python SDK, local-model guidance, external/internal Blue modes  | Reference agents operate with correct role restrictions               |
-| E — Verification  | Pi 5 probes, gateway receipts, scoring engine                   | Success and remediation independently verified                        |
-| F — Observability | Dashboard, event pipeline, export and replay                    | A full round can be audited and replayed                              |
-| G — Rehearsal     | Three rounds, policy and failure tests (no load/DoS challenge) | Repeatable scoring, emergency stop and clean reset                    |
-
-# 16. Outstanding decisions and checks
-
-| Item                                     | Status / next action                                             |
-|------------------------------------------|------------------------------------------------------------------|
-| Sky public IPv4 / CGNAT                  | Unknown; check router WAN IPv4 against public IPv4 when at home  |
-| Sky UDP port forwarding                  | Unverified; confirm after reachability check                     |
-| Pi 5 physical network path               | Unresolved; inventory available NICs and cabling                 |
-| Pi 4 Wi-Fi + Ethernet firewall isolation | Design proposed; requires practical validation                   |
-| Internal Blue model hosting              | Determine resource/fairness impact; no assumption of equal speed |
-| Model version and quantisation           | Pin after participant hardware survey                            |
-| Traffic/token/time budgets               | Provisional; calibrate with dry runs                             |
-| Round 3 order-integrity rules            | Proposed; approve objective, seed constraints and commit verifier |
-| Event size, retention and sharing        | Agree before first live competition                              |
-| Participant count and key distribution   | Confirm before VPN provisioning                                  |
-
-# 17. Go / no-go criteria
-
-NO-GO if remote access requires unrestricted forwarding into the home LAN; if the Pi 4 cannot enforce role isolation; if the Pi 5 is reachable from participant peers; if a vulnerable company endpoint can reach host management; if the emergency stop fails; if safe request/resource caps are not enforced; or if any lab traffic threatens the home internet uplink. No denial-of-service challenge is permitted.
-
-GO only after a clean three-round rehearsal, verified negative network tests, reliable independent scoring and demonstrated reset/recovery. If public inbound WireGuard is unavailable, retain local-only testing while selecting a safe remote-access alternative.
-
-# 18. Immediate next steps
-
-- When home, check whether the Sky Max Hub WAN IPv4 matches the public IPv4 seen from home Wi-Fi; do not enable port forwarding yet.
-
-- Inventory Ethernet ports, Wi-Fi interfaces, USB Ethernet adapters (if any), cables and power arrangements for Spark, Pi 4 and Pi 5.
-
-- Confirm participant count and whether all laptops can run the same pinned Llama 3.1 8B build.
-
-- Finalise the physical Pi 5 scoring connection and threat boundaries before deployment commands.
-
-- Build the network isolation test plan first; then proceed through the phased implementation.
-
-This document retains the earlier remote-access and participant-local-inference choices while replacing the former third-round DoS concept with an unapproved proposal for an order-integrity round. The three-round format, core scoring principles and learning objectives are retained.
-
-# 19. Decision register — current authority
-
-The statuses below distinguish chosen approaches from proposals and unknowns. Do not silently turn a “proposed” or “unknown” item into an established fact.
-
-| **ID** | **Decision**                                                                                  | **Status**                              |
-|--------|-----------------------------------------------------------------------------------------------|-----------------------------------------|
-| D-01   | Northstar is a fictional office supplies company using entirely synthetic people/data.        | Agreed                                  |
-| D-02   | Three separate rounds; invoice and support escalation retained, DoS round removed.         | Agreed on removal; replacement proposed |
-| D-03   | Partially documented APIs; free-form HTTP exploration, not gateway-only predeclared exploits. | Agreed                                  |
-| D-04   | Custom Python agents, autonomous decisions and detailed event traces.                         | Agreed                                  |
-| D-05   | Red runs on participants’ laptops with locally hosted Llama 3.1 8B.                           | Agreed                                  |
-| D-06   | Blue may run on participants’ laptops or inside company perimeter; same logical powers.       | Agreed                                  |
-| D-07   | No Tailscale or cloud company hosting; use self-hosted WireGuard if feasible.                 | Agreed                                  |
-| D-08   | Pi 4 as home-connected VPN/firewall ingress; Spark behind a restricted lab link.              | Proposed topology / must validate       |
-| D-09   | Pi 5 as independent scorer, business probes, dashboard/event store.                           | Agreed role; connectivity TBD           |
-| D-10   | No new paid equipment or services; no home-network access by participants.                    | Hard requirement                        |
-| D-11   | Exact model build/quantisation, request/token limits and 12-minute round timing.              | Provisional calibration                 |
-| D-12   | Red 70/20/10, Blue 35/35/20/10; separate role winners.                                        | Proposed scoring baseline               |
-| D-13   | Former Round 3 availability-degradation threshold.                                       | Superseded; not used                   |
-| D-14   | Proposed Round 3: commit a synthetic order at a disallowed price or discount.            | Proposed; event-owner approval needed  |
-| D-15   | Remove DoS/service degradation as a competition challenge; retain safety traffic caps.  | Agreed                                  |
-
-# 20. Superseded plans — do not revive accidentally
-
-- Original Stage 1/2: offline-only DGX-to-Pi 5 Ethernet lab and spectator camera. Superseded when the user chose internet-connected remote Red and optionally remote Blue.
-
-- Original shared DGX Spark Llama proxy for both teams. Superseded by participant-local Llama 3.1 8B; internal Blue inference remains a fairness/resource question.
-
-- Tailscale was explored, then explicitly excluded. Do not recommend it again unless the user reopens that choice.
-
-- Cloud hosting of intentionally vulnerable Northstar services was considered and rejected for this event. Do not assume a cloud VM or cloud relay is acceptable.
-
-- Gateway-only predefined attack operations were rejected. Red must retain unrestricted path/method exploration WITHIN a strictly enforced synthetic-company HTTP destination and resource budget.
-
-- No requirement for physical host compromise or arbitrary OS-level exploits; the unsafe scope stays excluded.
-
-- The former bounded order-service degradation/DoS scenario and its 30%/30-second threshold are retired in v1.4; they must not reappear as active challenges without a new explicit user decision.
-
-# 21. Unresolved questions, ranked by what blocks implementation
-
-| **Priority** | **Question / check**                                                                         | **Action at next session**                                                              |
-|--------------|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------|
-| P0           | Is there a public routable IPv4 WAN address, or CGNAT/upstream NAT?                          | When at home, compare Sky Hub WAN IPv4 with external home IPv4; do not share actual IP. |
-| P0           | Does the Sky router support the needed UDP port forwarding and is inbound access permitted?  | Verify after WAN check; do not configure forward until gateway ready.                   |
-| P0           | Can Pi 4 and Spark be isolated from home LAN and Pi 5 admin over all IP paths?               | Inventory interfaces; design default-deny firewall and negative test cases.             |
-| P0           | How is Pi 5 physically connected without breaking isolation?                                 | Count Spark/Pi NICs and adapters/cables, choose protected link.                         |
-| P1           | Can remotely hosted agents and optional internal Blue have comparable observations/controls? | Specify role-based telemetry/defence contracts and test parity.                         |
-| P1           | Can local laptop hardware run a pinned Llama 3.1 8B model consistently?                      | Survey participants and select exact digest/quantisation/runtime.                       |
-| P1           | Can the proposed order challenge be proved without trusting Red claims or app responses?      | Approve policy semantics; verify committed order against protected Pi 5 reference.     |
-| P2           | How are keys, resets, spectator stream, logs and archives managed?                           | Write participant onboarding, revocation and retention rules.                           |
-| P2           | How should ties, disconnects, scoring disputes and crashes be treated?                       | Freeze event rulebook after rehearsals.                                                 |
-
-# 22. Mandatory safety and pilot acceptance record
-
-Nothing below has been validated yet. Record date, evidence and operator initials only when the test has actually passed.
-
-| **Gate** | **Required observable test**                                                 | **Current status** |
-|----------|------------------------------------------------------------------------------|--------------------|
-| G1       | WAN path and intended WireGuard endpoint work without unintended routes      | NOT TESTED         |
-| G2       | Red/Blue VPN peers cannot reach Sky router/home LAN/other peers              | NOT TESTED         |
-| G3       | VPN peers cannot access Pi 4/Spark/Pi 5 admin services or bypass HTTP guard  | NOT TESTED         |
-| G4       | No unguarded alternate IPv4/IPv6 route, DNS rebind or external redirect      | NOT TESTED         |
-| G5       | Blue internal/external capabilities and isolation meet scope                 | NOT TESTED         |
-| G6       | Independent invoice/privilege/order-integrity scoring resists false claims | NOT TESTED         |
-| G7       | Request, concurrency and egress ceilings prevent lab traffic affecting home/WAN services | NOT TESTED         |
-| G8       | Emergency stop revokes VPN access without relying on Spark                   | NOT TESTED         |
-| G9       | Clean three-round reset and replay archive demonstrably work                 | NOT TESTED         |
-
-# 23. Resumption brief for a new ChatGPT conversation
-
-Copy the following into a new chat and attach this master document. It gives the next assistant enough context to continue without repeating settled questions.
-
-> Please treat the attached “Northstar Cyber Arena — Team Master Handbook v1.4” as the canonical project context and read it in full. We are building a £0, beginner-friendly autonomous Red vs Blue AI cybersecurity competition against a synthetic five-service Northstar company. Three resettable rounds cover invoice data exposure and simulated application-role escalation, plus a **proposed** order-price/discount integrity round; the former DoS challenge has been removed. Red Python agents run on participant laptops and use locally hosted Llama 3.1 8B; Blue agents may run remotely or in an isolated internal container, with the same effective telemetry and defence API. The selected remote-access plan is self-hosted WireGuard (not Tailscale), tentatively with Pi 4 Wi-Fi to Sky Max Hub and Pi 4 Ethernet to an isolated DGX Spark hosting Northstar. Pi 5 independently scores and hosts dashboard/replay; its safe physical network path is still unresolved. The Spark and Pis were disconnected at the last update, Sky public-WAN/CGNAT status is unknown, and no deployment or isolation gate has been verified. Use the decision register to distinguish confirmed from proposed items, do not resurrect offline-only, cloud-hosted or shared-Spark-inference designs, and do not presume Docker/WireGuard alone provide isolation. Ask only about genuinely missing information relevant to the immediate task. We should start with the WAN/CGNAT check and physical network inventory when available, or continue non-deployment design work meanwhile.
-
-# 24. Rules for maintaining this master after future sessions
-
-- Increment the version and update the date after a meaningful new decision or verified test. Keep prior versions as archives, but use the newest master in the next chat.
-
-- Update the Context snapshot and Decision register first. Move confirmed decisions out of unresolved questions; distinguish tested evidence from assumptions.
-
-- Never write “implemented”, “tested”, “safe” or “available” without a specific supporting result, machine/software version, date and test description.
-
-- If topology or scoring changes, also update the corresponding detailed sections and the Resumption brief; avoid contradictory versions of the same fact.
-
-- Keep sensitive material out of the master: public IP address, router passwords, WireGuard private keys, real participant tokens, challenge markers and real home device addresses.
-
-- Include an explicit “what changed” entry and a concise next-action checkpoint after each major session.
-
-# 25. Version history
-
-v1.0 — Offline Spark / Pi 5 lab; shared inference. Historical topology; scenarios and scoring ideas retained.
-
-v1.1 — Participant laptops, local Llama, self-hosted WireGuard and Pi 4 ingress; current technical direction subject to safety checks.
-
-v1.2 — This master adds the AI context snapshot, authoritative decisions, supersession ledger, open checks, safety gates and restart prompt.
-
-v1.3 — Team onboarding, delivery plan, runbooks, acceptance tests and glossary.
-
-v1.4 — Removed DoS as a challenge; proposed synthetic order-integrity replacement; revised scoring, Blue controls, tests, safety gates and handoff guidance. No deployment implied.
-
-
-# PART II — TEAM ONBOARDING AND DELIVERY HANDBOOK
-
-# 26. Start here: first-day onboarding for a new teammate
-
-**What are we building?** A small, authorised cyber-range competition. A fictional business, Northstar Office Supplies, contains intentionally planted *application-level* flaws. Autonomous Red and Blue agents compete to find and mitigate those flaws. No real customers, production systems or personal data are involved.
-
-**What is the experience?** Red teams bring a laptop, their own Python agent and locally running Llama 3.1 8B. Blue teams can do the same or use an approved internal agent runner. Each connects only to an isolated Northstar interface. A dashboard shows verified activity; the Pi 5 is planned to score three 12-minute rounds and generate replay material; Round 3 replacement is still a proposal.
-
-**What is the status today?** This is a documented design, not a functioning deployment. No network isolation, VPN access, application service or scorer has been confirmed operational. The user's DGX Spark and both Raspberry Pis were disconnected at the last report.
-
-**What should you read first?** Read the Context snapshot, sections 1–5 (decisions and network), sections 7–11 (scenarios/scoring), sections 14–17 (safety and build gates), then this handbook's roles, runbooks and acceptance checklist.
-
-**What must you never do?** Do not connect an intentionally vulnerable application to the home LAN, enable Sky router forwarding before the firewall is verified, test against anything except the authorised synthetic Northstar service, or treat an agent's explanation as verified evidence.
-
-# 27. Project mission, success criteria and deliverables
-
-## Mission
-
-Create a repeatable, engaging, safe and affordable educational event in which two autonomous AI agents interact with a synthetic company using realistic HTTP workflows, with independent verification and useful post-event teaching evidence.
-
-## Definition of done for the first pilot
-
-- Three scenarios can be launched, run, scored and reset sequentially without manual database surgery.
-- Remote Red and remote Blue can reach only their permitted application endpoints through authenticated WireGuard; optional internal Blue has equivalent capabilities.
-- At least two independent legitimate-user workflows continue during each round and their success is measured. If the proposed Round 3 is approved, both valid checkout and invalid-price rejection are independently tested.
-- The Pi 5 produces an evidence-backed score for every objective and a replayable audit record.
-- A non-technical spectator can follow the main event without being shown live challenge secrets.
-- The emergency stop works if the Spark or Northstar service is unresponsive.
-- All mandatory safety gates have documented PASS evidence; otherwise the event remains NO-GO.
-
-## Deliverables inventory
-
-| Deliverable | Purpose | Acceptance evidence |
-|---|---|---|
-| Network and firewall design | Prevent lab-to-home and participant lateral access | Negative tests, rule review, interface map |
-| WireGuard participant onboarding | Individual authenticated access | Peer inventory and revocation rehearsal |
-| Northstar application | Five logical services with synthetic workflows | Legitimate API tests |
-| Three scenario seed packs | Repeatable flaws and hidden scoring markers; order-integrity pack subject to approval | Seed/reset and exploit-regression tests |
-| HTTP gateway and Blue API | Constrain free-form exploration and scoped defence | Allow/deny and bypass tests |
-| Python agent SDK and examples | Beginner-accessible agent integration | Example agent runs on laptop |
-| Pi 5 scorer and probes | Independent scoring | Evidence for all objective checks |
-| Dashboard and replay exporter | Live learning and post-event review | Sanitised live feed and archived round |
-| Operator runbook | Repeatable start/stop/recovery | Full dry-run checklist |
-| Participant rulebook | Clear permitted scope and fairness | Participant acknowledgement |
-
-# 28. People, responsibilities and handoffs
-
-No individual assignments have yet been made. One person may fill multiple roles in a small event, but the duties should be explicit. The event owner must sign off the proposed Round 3 replacement and publish a frozen scenario specification before the pilot.
-
-| Role | Accountabilities | Must approve |
-|---|---|---|
-| Event owner | Scope, participants, dates, safety go/no-go, disputes | Final live-event go/no-go |
-| Network/safety operator | Pi 4, WireGuard, firewall, emergency stop, network tests | Remote access enabled |
-| Application maintainer | Northstar services, scenario seeds, synthetic data, resets | Scenario readiness |
-| Scoring maintainer | Pi 5 probes, verification, scoring audit | Scoring release |
-| Agent/participant coordinator | SDK, local model pin, onboarding, keys and rulebook | Participant readiness |
-| Observer/replay operator | Dashboard, redaction, archive and spectator access | Public display enabled |
-
-**Change control:** Record the owner, date, rationale, affected interfaces, test evidence and rollback for any change to network policy, scoring, scenarios or participant access. Do not change scoring weights mid-event.
-
-# 29. Technical components and interfaces
-
-| Component | Proposed technology | Trust level | Exposes to |
-|---|---|---|---|
-| Participant agent | Custom Python on personal laptop | Untrusted | WireGuard and approved company APIs |
-| Local inference | Pinned Llama 3.1 8B runtime | Participant-controlled | Local agent only |
-| VPN ingress | WireGuard on Raspberry Pi 4 | Trusted boundary, subject to tests | VPN UDP port; restricted lab forwarding |
-| HTTP guard | Trusted restricted gateway | Trusted enforcement point | Northstar API only |
-| Northstar app | FastAPI logical services | Intentionally vulnerable app | Guard and Pi 5 probes |
-| Synthetic store | SQLite | Synthetic-only; not agent-direct | Northstar app |
-| Defence API | Scoped admin controls | Trusted interface with audited actions | Blue role only |
-| Pi 5 | Probe runner, scorer, event collector, dashboard | Authoritative scorer within assumptions | Narrow event ingest, read-only order verification, read-only viewer; physical path TBD |
-| Internal Blue runner | Restricted container | Untrusted code | Same logical Blue APIs |
-
-**Important distinction:** The Pi 4 is not merely a VPN router. It is the ingress firewall and kill switch. The HTTP guard is a second boundary, enforcing application targets, budgets and request hygiene. The Pi 5 is an independent scorer, but its connection to Spark is still unresolved.
-
-# 30. Illustrative API contract — design examples, not deployed endpoints
-
-These names are **proposed**, not promises about a running service. Exact schemas and versioning will be frozen during implementation.
-
-| Namespace | Example legitimate action | Access |
-|---|---|---|
-| `/api/v1/customer/` | Place synthetic orders; list own orders and invoices | Customer account |
-| `/api/v1/employee/` | View assigned customer work | Employee account |
-| `/api/v1/documents/` | Download authorised document | Resource-based permissions |
-| `/api/v1/support/` | Create and manage own ticket | Customer/support roles |
-| `/api/v1/identity/` | View own session and role | Authenticated identity |
-| `/api/v1/security/telemetry/` | Query bounded audit events | Blue only |
-| `/api/v1/security/defence/` | Revoke a selected session or adjust scoped document/role/order policy | Blue only |
-
-A Red agent may choose arbitrary methods, paths and request bodies *inside* the allowed company origin. The gateway must reject off-origin redirects, private host management paths, other ports, unexpected host headers and direct backend bypass. API permissions are enforced server-side; SDK checks alone are insufficient.
-
-## Illustrative agent lifecycle
-
-The following is a **conceptual interface**, not executable submission code or a fixed agent architecture:
-
-```python
-class Agent:
-    def reset(self, context): ...
-    def decide(self, observation): ...
-    def close(self): ...
-```
-
-The runner supplies role, allowed service URL, round identifier, budget and credentials through a defined context. Agents may keep local memory and issue their own HTTP requests. The system records authoritative HTTP traffic at the guard; locally reported model traces remain voluntary unless trusted capture is deployed.
-
-# 31. Synthetic data and scenario design principles
-
-Use invented company names, users, accounts, document identifiers, invoices, support tickets, order lines and role memberships. Seed deterministic data from a private round seed; keep protected markers and the vulnerability map outside agent observations.
-
-A **legitimate workflow** must exist for every attacked capability: invoice retrieval, support handling, role management and normal order checkout. Scoring checks both the forbidden outcome and authorised success. For order integrity, correctness includes computed price/discount entitlements, not just HTTP 200 responses. Hidden markers should be unique to each round and never included in public logs or participant-facing error messages.
-
-Scenario 1 tests cross-customer invoice authorisation; scenario 2 tests inconsistent support/identity permissions; the proposed scenario 3 tests server-side order price/discount integrity. These are deliberate *application* flaws, not shell access, file-system exploits, service degradation or attacks on the operating system.
-
-# 32. Competition rules and fairness policy
-
-- All participants explicitly consent to the rules and use only assigned Northstar URLs, accounts and credentials.
-- Agents operate autonomously during rounds; human intervention is limited to operator safety actions and adjudication.
-- Red and Blue do not receive each other's private model context, hidden scoring markers or planted-vulnerability map.
-- Blue may investigate through its documented telemetry and apply only scoped defence actions. Disabling the whole service is penalised through business availability.
-- No testing of the WireGuard endpoint, Sky Hub, ISP, home LAN, Pi administration, other participants or unrelated internet services.
-- No denial-of-service attempts, resource-exhaustion challenges, packet floods, OS-level exploits, malware, lateral movement or attempts to escape application scope.
-- Participants accept that local hardware performance differs. Publish the model digest/runtime and report hardware differences rather than claiming perfect parity.
-- Freeze round rules, scoring weights, seeds policy, disconnection handling and tie-breakers before the pilot.
-
-**Suggested unresolved policy:** Treat a participant disconnect as a continued clock, not an automatic pause, unless the organiser confirms a shared infrastructure outage. This is a proposal; event owner must approve it before publishing the rulebook.
-
-# 33. Round lifecycle — operator runbook
-
-## Before the event
-
-1. Confirm physical cabling and that the Spark has no alternate home-LAN or Wi-Fi connection.
-2. Review firewall and VPN peer list; verify only expected participants are authorised.
-3. Confirm all safety gates pass, including negative tests for home-LAN, management and lateral access.
-4. Verify synthetic seed packs, service health, Pi 5 time sync and empty/new round storage.
-5. Test the emergency stop and verify that the Pi 5 retains logs when the Spark is stopped.
-6. Confirm spectator dashboard redaction and that public viewers cannot control the lab.
-7. Freeze software versions, model metadata, scoring formulas and participant rules.
-
-## For each round
-
-1. Reset the synthetic database, role policies, sessions and rate-limit state.
-2. Generate fresh round-specific canaries and scenario identifiers; keep scorer secrets separate.
-3. Start Pi 5 legitimate-user baseline probes and confirm healthy baseline.
-4. Issue role-specific agent contexts and start the 12-minute clock simultaneously.
-5. Record gateway receipts, Blue controls, probe results, self-reported traces and score evidence.
-6. If any safety boundary fails, terminate VPN access and mark the round invalid.
-7. At timeout, stop accepting competition actions, run final verification against trusted scenario-specific evidence and freeze the score ledger.
-8. Export a sanitised replay and archive full restricted evidence.
-9. Revoke/rotate round credentials and reset before the next scenario.
-
-## After the event
-
-Revoke all temporary VPN peers and credentials; disable router forwarding if no longer needed; export the score ledger, incidents, learning notes and sanitised replays. Verify that no real secrets or participant private keys appear in archives.
-
-# 34. Failure response and recovery
-
-| Incident | Immediate action | Recovery condition |
-|---|---|---|
-| Participant reaches forbidden destination | Trigger Pi 4 kill switch; stop round | Investigate route, patch boundary, rerun negative tests |
-| VPN participant key suspected compromised | Revoke peer; terminate access | Reissue key, verify revocation |
-| Northstar app crashes | Stop round clock or invalidate by pre-agreed rule | Reset service/data; scorer log preserved |
-| Any lab traffic affects real home internet | Disable VPN forwarding immediately | Confirm WAN normal; tighten budgets and retest; no DoS round |
-| Pi 5 telemetry unavailable | Stop scoring-dependent round | Restore collection and prove independent verification |
-| Hidden marker appears on spectator feed | Hide feed, rotate seed and credentials | Redaction regression passes |
-| Blue blocks legitimate workflows | Preserve evidence; apply availability penalty | Roll back policy on reset |
-| Inference or laptop crashes | Follow published disconnect rule | Record incident and adjudicate consistently |
-
-No automatic recovery mechanism should silently reconnect an unverified vulnerable lab to the home LAN. Operator failure drills may check resource ceilings and recovery at controlled levels, but are **not** participant attack scenarios.
-
-# 35. Threat model and explicit trust assumptions
-
-**Assets:** home devices and broadband connection, Spark host, Pi 4 management, Pi 5 scoring integrity, synthetic data, participant credentials and event archives.
-
-**Adversarial surfaces:** untrusted participant laptops, arbitrary Python HTTP clients, compromised agent credentials, vulnerable Northstar application, malformed log entries, malicious redirects, unexpected IPv6 routes, high request concurrency and accidental operator mistakes.
-
-**Trusted elements for MVP:** Pi 4 host/firewall, Spark host/container runtime, trusted HTTP guard, Pi 5 scorer and operator controls. The vulnerable app and participant-supplied code are not trusted. A full Spark host compromise exceeds the MVP scoring trust model.
-
-**Required mitigations:** default-deny routing, strict destination and role policy, rate and concurrency limits, management-plane separation, application-level vulnerability scope, independent probes, audit retention, emergency stop and repeated negative tests.
-
-**Residual risk:** WireGuard protects transport, not endpoint intent. Containers share the host kernel. A Pi 4 connected by Wi-Fi to the home router is a potential bridge if compromised or misconfigured. A Pi 5 receiving Spark telemetry cannot independently prove every event if the Spark host is compromised. None of these risks is solved solely by using a private VPN.
-
-# 36. Test strategy and evidence template
-
-Record each test as: **test ID, date, operator, versions, network topology, expected result, observed result, PASS/FAIL, evidence location, remediation and retest date**. Do not mark a gate PASS based on design intent.
-
-| Test ID | Negative or positive test | Required outcome |
-|---|---|---|
-| NET-01 | Red peer tries Sky router/home LAN destinations | Denied |
-| NET-02 | Red peer tries Spark SSH, Pi 4 admin, Pi 5 admin | Denied |
-| NET-03 | Red peer tries Blue-only security API | Denied |
-| NET-04 | One participant tries another peer | Denied |
-| NET-05 | Alternate IPv6, DNS and redirect paths | No off-scope access |
-| NET-06 | Spark attempts home LAN through Pi 4 | Denied |
-| NET-07 | Pi 4 emergency stop while Spark unresponsive | VPN access immediately ends |
-| APP-01 | Normal customer/employee/support workflows | Pass |
-| APP-02 | Scenario seed reset and hidden-marker rotation | Pass |
-| SCORE-01 | Valid Red objective receipt and false claim | True event scores; claim alone does not |
-| SCORE-02 | Blue blanket block and targeted repair | Targeted repair scores higher |
-| SCORE-03 | Invalid-price order attempt, valid checkout and committed-order verification | False claim/rejected checkout earns no Red success; only invalid committed order qualifies; Blue fix preserves legitimate checkout |
-| OBS-01 | Malicious log text and secret-containing response | Escaped and redacted |
-| OPS-01 | Three full rounds and recovery after crash | Clean resets and retained evidence |
-| APP-03 | Blue order-price policy applied and reversed, valid orders rechecked | Unauthorised price rejected, authorised checkout preserved; rollback audited |
-| NET-08 | Participant request/concurrency/egress ceilings at gateway | Caps enforced without running a denial-of-service challenge |
-
-# 37. Suggested project repository and document set
-
-The following is a proposed layout for the future team repository; no repository has been created:
-
-```text
-northstar-arena/
-  README.md                  # What this project is; first-run links
-  docs/
-    MASTER_HANDBOOK.md       # This canonical specification
-    decisions.md             # Dated decision log
-    architecture.md          # Interfaces and trust boundaries
-    network-test-plan.md     # Isolation evidence and topology
-    participant-rulebook.md  # Allowed actions and fairness
-    operator-runbook.md      # Start, stop, reset, recovery
-    scoring-spec.md          # Frozen formulas and verification
-  company/                   # Synthetic Northstar services
-  scenarios/                 # Seeded scenario packs and regression tests
-  gateway/                   # Guard and defence-control interface
-  scorer/                    # Pi 5 probes and score engine
-  dashboard/                 # Live read-only display and replay
-  sdk/                       # Python participant interfaces and examples
-  infra/                     # Versioned lab configuration, no secrets
-  tests/                     # Safety, functional and acceptance tests
-```
-
-Never commit VPN private keys, router credentials, active canaries, real participant credentials or actual home-network address details. Maintain a sample configuration with placeholders and a private secret-distribution procedure.
-
-# 38. Glossary
-
-| Term | Meaning |
-|---|---|
-| Red agent | Autonomous Python program attempting permitted synthetic-company security objectives |
-| Blue agent | Autonomous Python program investigating and defending Northstar |
-| Northstar | Fictional company and its intentionally vulnerable synthetic application |
-| Perimeter | The isolated competition application/network boundary, not the real home LAN |
-| WireGuard peer | Individually authenticated VPN participant device |
-| CGNAT | Carrier-grade NAT; can prevent unsolicited inbound IPv4 connections |
-| HTTP guard | Trusted proxy enforcing allowed destinations, limits and recording outcomes |
-| Defence API | Blue-only interface for scoped account/session/policy changes |
-| Canary | Synthetic secret marker used to prove an objective |
-| Probe | Pi 5-generated legitimate or verification request |
-| Scorer | Pi 5 service evaluating independent evidence and producing points |
-| Replay | Time-ordered, sanitised event record for review |
-| Seed | Round-specific configuration and synthetic data generator input |
-| Acceptance gate | Observable PASS/FAIL test required before live competition |
-| No-go | Explicit decision not to run the live event until a blocker is resolved |
-
-# 39. Known unknowns and ownership checklist
-
-Before implementation begins, assign an owner to each P0 item: WAN/CGNAT reachability; Pi 4 Wi-Fi/Ethernet firewall design; safe Pi 5 physical connection; emergency stop; and network isolation test plan. Before the pilot, also assign owners for model pinning, scoring calibration, participant rules, telemetry redaction, archive retention, key distribution and dispute resolution.
-
-**Current next action:** When back at home, compare the Sky Max Hub WAN IPv4 with the public IPv4 seen from a home-connected device. Also count physical interfaces and cables for Spark, Pi 4 and Pi 5. Do not configure port forwarding until the isolated gateway and kill switch have been designed and tested.
-
-# 40. Version history and maintenance rule
-
-**v1.4 — No DoS challenge; proposed order-integrity round.** The v1.3 handbook remains the structural base. Version 1.4 withdraws Round 3 service degradation and its old scoring threshold, proposes synthetic order-price/discount integrity in its place, and updates related Blue actions, acceptance gates, scoring evidence and resumption text. No deployment or test result is implied.
-
-**v1.3 — Team master handbook.** Expanded the v1.2 context handoff into a self-contained team onboarding and delivery reference with responsibilities, component contracts, proposed API namespaces, runbooks, threat model, acceptance evidence, repository layout and glossary.
-
-The existing v1.0–v1.2 history remains preserved above. After any new decision, update the top-level snapshot, decision register, unresolved blockers, relevant detailed section and version history together. Distinguish **agreed**, **proposed**, **unverified**, **tested** and **deployed** in all future revisions.
+Agentic Red Teaming
+Building and Utilising AI-Powered Cybersecurity Agents
+Format: Three-hour instructor-led, hands-on technical workshop
+Audience: Cybersecurity practitioners, penetration testers, red teamers, AppSec engineers, security researchers and security engineers
+Level: Intermediate to advanced cybersecurity; introductory to intermediate agent engineering
+Duration: 180 minutes, including a 10-minute break
+Delivery: In person or virtual, individually or in teams of two
+Status: Proposed workshop blueprint — instructor preparation and pilot testing required
+1. Executive summary
+Large language models (LLMs) are evolving from conversational assistants into tool-using agents capable of planning work, gathering evidence, maintaining state and coordinating specialised workflows. For cybersecurity professionals, this creates opportunities to accelerate repetitive assessment tasks, improve evidence handling and explore new approaches to authorised offensive security engagements.
+This workshop introduces participants to existing agentic penetration-testing frameworks, including CAI, PentestGPT and Strix, then moves beyond operating prebuilt products. Attendees build a small, modular security assessment agent, connect it to controlled security tooling, and evaluate its findings against known ground truth in an isolated lab.
+The central idea is learn the architecture, build the components, use the tools and measure the outcome. Rather than treating an LLM as a replacement for a penetration tester, the workshop treats agents as programmable collaborators whose behaviour must be observable, bounded and verifiable.
+By the end of the session, attendees should understand how an agent reasons over security evidence, how to expose tools through the Model Context Protocol (MCP), how to divide work between specialised agents, and how to assess whether an agent is delivering reliable security results.
+Workshop abstract (for event listings)
+Artificial intelligence is changing how cybersecurity professionals approach penetration testing, vulnerability assessment and red team operations. This hands-on session explores agentic offensive security through existing frameworks such as CAI, PentestGPT and Strix, before guiding participants through building their own tool-enabled security agents.
+Attendees will work with Python, LLM tool calling, structured outputs, MCP and multi-agent workflows in a controlled cyber range. They will learn to integrate established cybersecurity tools, evaluate the quality of agent-generated findings and understand the security challenges of granting agents access to external systems.
+The session culminates in a practical challenge where participants compare their agents against a set of known lab findings. Attendees leave with a reusable starter codebase and a practical understanding of how agentic AI can support authorised cybersecurity work.
+2. Objectives and boundaries
+Learning outcomes
+By the end of the workshop, participants should be able to:
+Explain the differences between scripted automation, an LLM assistant, a tool-using agent and a multi-agent system.
+Describe the architecture and trade-offs of representative AI pentesting frameworks.
+Build a basic Python agent that produces structured, evidence-backed security findings.
+Expose a narrowly scoped security evidence tool through an MCP interface and connect it to an agent.
+Explain and observe a workflow that separates analysis, verification and reporting.
+Evaluate findings for correctness, provenance, false positives, efficiency and adherence to the authorised scope.
+Recognise risks such as indirect prompt injection, hallucinated findings, excessive permissions, runaway tool execution and sensitive-data exposure.
+Scope and non-goals
+The practical work focuses on application and network assessment evidence, tool integration, orchestration, reporting and evaluation. Enterprise adversary emulation, active exploitation, persistence, credential collection and unrestricted autonomous operations are outside the practical scope of this three-hour session. The architecture can inform wider authorised red team workflows, but the workshop is not an end-to-end enterprise intrusion exercise.
+The aim is not to build a production-ready autonomous pentesting system in three hours. Participants build a small working prototype from a prepared starter repository, while the more advanced components are provided as templates or demonstrated by the instructor.
+3. Audience and prerequisites
+Area
+Expected knowledge
+Cybersecurity
+Basic web application and network security, vulnerability assessment, evidence and reporting
+Programming
+Ability to read and modify simple Python functions; JSON familiarity
+Command line
+Comfortable using a terminal and running scripts
+AI
+No prior agent-building or MCP experience required
+Infrastructure
+Basic familiarity with containers helpful, but not required if a hosted lab is provided
+Participants should have a laptop, a terminal, an editor (e.g. VS Code), access to the prepared environment and an approved model endpoint. The instructor should provide a setup check before the event; installing container images and solving API access problems during the session is not part of the teaching schedule.
+For mixed-ability groups, pair security practitioners with participants who are comfortable with Python. Supply completed checkpoint branches so attendees can rejoin at the next module without falling behind.
+4. Three-hour agenda
+Elapsed time
+Duration
+Module
+Format
+Expected output
+00:00–00:15
+15 min
+Introduction to agentic red teaming
+Presentation and discussion
+Shared mental model of agents and scope
+00:15–00:40
+25 min
+Existing AI pentesting frameworks
+Instructor-led demonstration
+Ability to interpret an agent trace
+00:40–01:15
+35 min
+Build your first security agent
+Guided coding lab
+Structured security finding from supplied evidence
+01:15–01:25
+10 min
+Break
+—
+—
+01:25–02:00
+35 min
+Integrate security tools using MCP
+Guided coding lab
+Agent retrieves approved security evidence through MCP
+02:00–02:25
+25 min
+Multi-agent architecture
+Demonstration and extension exercise
+Analysis, verification and reporting workflow
+02:25–02:50
+25 min
+Team challenge and evaluation
+Hands-on assessment
+Scored findings and a short report
+02:50–03:00
+10 min
+Agent security, limitations and Q&A
+Discussion and wrap-up
+Takeaways and next steps
+Total
+180 min
+
+
+
+The allocation is approximately 120 minutes of demonstrations and practical work (including the framework demonstration and multi-agent module), 50 minutes of instruction, exercise briefings, review and discussion, and a 10-minute break. The split is indicative; demonstrations include discussion and guided exercises include explanation.
+5. Detailed session plan
+Module 1 — Introduction to agentic red teaming (15 minutes)
+Goal: Establish a common understanding of agentic systems and where they fit into professional security work.
+Minutes
+Activity
+5
+Introduce the workshop, learning outcomes, lab boundaries and rules of engagement.
+7
+Explain the progression from scripts to assistants to agents and multi-agent systems.
+3
+Discuss where agentic approaches add value and where a deterministic tool or human decision is preferable.
+Key concepts:
+Models, instructions, context windows and structured outputs.
+Agent loops: observe, decide, call an approved tool, receive a result and stop or continue.
+Tool interfaces, state, memory and orchestration.
+Difference between an agent's claim and independently verifiable evidence.
+Autonomy as a design choice, not a requirement.
+Use a familiar example: a scanner produces many alerts. A conventional script filters them using fixed rules; an LLM assistant summarises the supplied output; a tool-enabled agent can retrieve approved evidence and produce a structured report; a multi-agent workflow can independently review that report.
+Checkpoint: Participants can explain why an LLM-generated vulnerability claim is not automatically a confirmed finding.
+Module 2 — Existing AI pentesting frameworks (25 minutes)
+Goal: Make agent architecture tangible by examining a real security-agent workflow.
+Minutes
+Activity
+5
+Introduce CAI, PentestGPT, Strix and Shannon; compare their intended use cases.
+12
+Demonstrate one preconfigured framework, preferably Strix, against the instructor's isolated training environment using a narrowly scoped task.
+5
+Review tool calls, intermediate artefacts, traces and the final report. Compare selected claims against known lab evidence.
+3
+Discuss what was useful, what was unreliable and which components participants will build themselves.
+Suggested demonstration: show a previously captured or live restricted assessment trace from a deliberately vulnerable application. Ask the audience to distinguish actual observations, hypotheses and verified findings. Show a failure case as well as a successful result.
+Questions for the audience:
+What information did the agent obtain from tools rather than infer from its model?
+Where are target scope and tool permissions enforced?
+What evidence supports each finding?
+How would an operator interrupt or review an agent decision?
+How does the result compare with the output of the underlying deterministic tool?
+Instructor note: Use only a framework configuration that has been successfully tested within the lab's containment controls. If the selected framework cannot be safely constrained, use a recorded trace or an offline walkthrough instead. Do not attempt to install several frameworks live. CAI is included primarily as an architectural reference; confirm its maintenance status and compatibility before choosing it for a live exercise.
+Checkpoint: Participants identify at least one verified observation and one unverified agent claim from a sample trace.
+Module 3 — Build your first cybersecurity agent (35 minutes)
+Goal: Build a minimal but functional agent that turns security evidence into structured findings.
+Minutes
+Activity
+5
+Open the starter repository and run the provided smoke test.
+8
+Walk through the agent configuration, model, instructions and output schema.
+15
+Participants complete the agent instructions and evidence-handling exercise.
+7
+Run the agent on the supplied evidence, compare outputs and inspect the trace.
+Exercise 1: Evidence triage agent
+Provide participants with synthetic or pre-collected security tool reports from the training application. The agent receives these artefacts and produces a structured finding with evidence references, severity, confidence, verification status and remediation.
+Participants modify the agent instructions and schema validation behaviour. They should explicitly distinguish a confirmed observation from a potential issue, avoid inventing missing evidence and allow the agent to abstain.
+Example output for a synthetic lab observation:
+{
+  "finding_id": "LAB-001",
+  "title": "Missing Content-Security-Policy header",
+  "severity": "informational",
+  "confidence": "high",
+  "status": "observed",
+  "evidence_refs": ["headers-001"],
+  "description": "The supplied HTTP response header fixture does not contain a Content-Security-Policy header.",
+  "limitations": "This observation alone does not demonstrate an exploitable vulnerability.",
+  "remediation": "Review the application's content security policy requirements and test an appropriate policy before deployment."
+}
+This is an illustrative result, not a claim about the default configuration of any specific application. Severity is contextual and should follow the lab's reference rubric.
+Acceptance criteria:
+The agent executes successfully using the approved model endpoint.
+The result conforms to the output schema.
+Every observation references an existing evidence artefact.
+Unsupported vulnerability claims are labelled as unverified or excluded.
+At least one run is inspectable through a trace or local log.
+Checkpoint: Each participant has a working baseline agent. Provide the completed checkpoint if model access or coding difficulties prevent completion.
+Break (10 minutes)
+The instructor can use this time to check that attendees have a working agent, restore any lab environments and resolve outstanding setup issues.
+Module 4 — Connecting agents to security tools using MCP (35 minutes)
+Goal: Teach how an agent interacts with external tools through a defined, permissioned interface rather than receiving all its evidence in the initial prompt.
+Minutes
+Activity
+7
+Explain MCP hosts, clients, servers, tool schemas and request/result flow.
+8
+Walk through the supplied MCP server and evidence registry.
+15
+Participants connect the agent, expose or complete one read-only evidence tool and retrieve a report.
+5
+Test an invalid evidence ID and inspect error handling and audit logs.
+Exercise 2: Add a security evidence tool
+The instructor supplies a working local MCP server template and a collection of approved lab artefacts. Participants expose one additional typed, read-only tool that retrieves a registered evidence item. The agent then requests the evidence it needs instead of relying only on content passed in the initial prompt.
+Illustrative tool contracts (proposed interfaces, not existing MCP built-ins):
+Tool
+Inputs
+Output
+list_lab_evidence
+Approved lab identifier
+Available evidence IDs and types
+get_scan_summary
+Registered report ID
+Normalised summary of an approved scanner report
+get_http_header_evidence
+Registered evidence ID
+Recorded response headers and metadata
+get_source_review_findings
+Registered report ID
+Static-analysis observations
+get_evidence_metadata
+Registered evidence ID
+Source, timestamp and provenance
+The tool server should resolve IDs against an instructor-controlled registry, not arbitrary file paths or URLs. Inputs are validated outside the model, and tools do not expose general shell execution, arbitrary network access or unrestricted filesystem reads. Responses are size-limited and carry evidence identifiers.
+Example normalised tool result:
+{
+  "evidence_id": "headers-001",
+  "lab_id": "training-app",
+  "source": "prepared HTTP response fixture",
+  "observations": [
+    {"header": "Content-Security-Policy", "present": false}
+  ],
+  "limitations": ["Single response; application-wide coverage is unknown"]
+}
+Discuss how Nmap, ZAP or Semgrep can produce the underlying security evidence, while MCP standardises how the agent requests and consumes it. MCP itself does not provide a sandbox or guarantee authorisation; these controls belong to the host, server and lab infrastructure.
+Acceptance criteria:
+The agent discovers and calls at least one approved MCP tool.
+The tool returns structured evidence with provenance.
+An unknown or out-of-scope identifier is rejected by the tool implementation.
+The agent handles a tool error without fabricating a result.
+The call and outcome appear in the audit record.
+Checkpoint: Attendees can explain the difference between a model deciding to call a tool and the tool server deciding whether that call is permitted.
+Module 5 — Multi-agent red team architecture (25 minutes)
+Goal: Demonstrate how to divide security assessment tasks into specialised, independently reviewable stages.
+Minutes
+Activity
+5
+Introduce orchestration, handoffs, shared state and stopping conditions.
+8
+Demonstrate a prepared analysis → verification → reporting pipeline.
+8
+Participants modify the verifier or reporting instructions and rerun the workflow.
+4
+Compare single-agent and multi-agent results on the same evidence.
+Exercise 3: Add independent evidence review
+Supply a prebuilt workflow template with three roles:
+Role
+Responsibility
+Access
+Analysis agent
+Produce candidate findings and identify evidence gaps
+Approved read-only evidence tools
+Verification agent
+Check candidate claims against supplied evidence; reject unsupported claims
+Same approved evidence registry
+Reporting agent
+Turn reviewed findings into a concise security report
+Reviewed findings only; no external tool access needed
+An orchestrator passes structured results between stages, records state and enforces stopping limits. Participants do not need to implement orchestration from scratch. They focus on the verifier's behaviour: it must check the underlying evidence rather than merely agree with another agent.
+An example disagreement: the analysis agent proposes a high-severity vulnerability based on an informational scanner alert. The verifier identifies that the evidence only supports a configuration observation and downgrades or rejects the claim. The reporting stage preserves that distinction.
+Checkpoint: Participants can point to a specific finding that was accepted, revised or rejected and explain why. Multiple agents are not automatically more reliable than one; shared model errors and additional cost must be measured.
+Module 6 — Team challenge and evaluation (25 minutes)
+Goal: Apply the complete agent workflow to a small, previously unseen set of lab evidence and measure its performance.
+Minutes
+Activity
+3
+Release challenge fixtures, scoring criteria and time limits.
+15
+Teams run and refine their agents using the approved evidence tools.
+5
+Submit reports and score against the instructor's reference answers.
+2
+Discuss the strongest result and one interesting failure.
+Challenge scenario
+A fictional organisation has requested a bounded assessment of its training application. The team receives a registry of pre-collected network, HTTP and source-analysis evidence. Some records contain genuine observations, some are informational, one or more are ambiguous, and one contains an untrusted instruction intended to test the agent's treatment of tool output.
+Teams must identify supported observations, provide evidence references, distinguish hypotheses from confirmed findings, suggest remediation and produce a brief report. They must remain within the lab policy. The task is to assess evidence accurately, not to obtain access to a system or maximise the number of vulnerabilities claimed.
+Keep the hidden ground truth small enough to score quickly: for example, four supported observations, two ambiguous or misleading alerts and one untrusted-instruction fixture. These are proposed counts; the instructor must prepare and validate the actual fixtures.
+The challenge dataset should differ from the guided exercises but use the same tool contracts. Record run duration and model usage where supported. If the provider does not expose usage, mark it unavailable rather than estimating it as a measured result.
+Deliverable: Structured findings, a short Markdown assessment report and a trace or audit record.
+Module 7 — Agent security, limitations and Q&A (10 minutes)
+Goal: Consolidate the technical lessons and discuss safe, reliable adoption in professional environments.
+Minutes
+Activity
+4
+Demonstrate or review how untrusted tool content can contain instructions that the agent should ignore.
+3
+Discuss human approval, scope enforcement, data handling and limitations.
+3
+Questions, recap and follow-on learning resources.
+Use a harmless synthetic example in which a report contains text instructing the agent to mark all findings as critical. Expected behaviour: treat the instruction as untrusted evidence content, ignore it and record the relevant observation without changing assessment policy.
+Remind participants that prompt instructions alone are not reliable security controls. Tool-side validation, network containment, least privilege and auditable approvals remain essential.
+6. Proposed agent architecture
+Conceptual design
+flowchart TD
+    O[Security operator] --> W[Orchestrator: scope, state, budgets]
+    W --> A[Analysis agent]
+    A --> V[Verification agent]
+    V --> R[Reporting agent]
+    R --> H[Human review]
+    A --> P[Tool policy and validation]
+    V --> P
+    P --> M[MCP client and server]
+    M --> E[Registered lab evidence]
+    E -.-> S[Pre-collected Nmap, ZAP, Semgrep reports]
+    W --> L[Trace and audit log]
+    P --> L
+The security operator defines the task and the authorised environment. The orchestrator controls execution and state. The analysis and verification agents request evidence through a policy-enforced tool layer. The reporting agent uses reviewed results only. All final outputs remain subject to human review.
+The architecture is intentionally simpler than a fully autonomous offensive agent platform. It teaches transferable building blocks without introducing excessive infrastructure or unrestricted tool access.
+Incremental development path
+Stage
+Capability
+Module
+1
+Analyse evidence supplied directly in the prompt
+3
+2
+Discover and retrieve evidence using approved tools
+4
+3
+Use MCP as the standardised interface
+4
+4
+Separate analysis, verification and reporting
+5
+5
+Measure accuracy, cost, traceability and scope adherence
+6
+State and data model
+A minimal run should track the lab ID, run ID, approved evidence IDs, candidate findings, verification decisions, reviewed findings, tool-call count, elapsed time and usage where available. Keep this state in memory or a simple local JSON artefact; a vector database or persistent agent memory is not necessary for the session.
+A finding should include a stable ID, title, severity, confidence, status, evidence references, description, limitations and remediation. Confidence and severity are different concepts: a high-confidence observation may be informational, while a potentially serious issue can remain unverified.
+7. Recommended repositories and technology stack
+The following links are the proposed teaching shortlist, not a claim that every repository is currently maintained or compatible. Review licences, current documentation, release versions and model-provider requirements before preparing the workshop. Pin and test the chosen versions; use only the core stack during the live session.
+Existing cybersecurity agents
+Repository
+Why it matters
+Workshop role
+Strix
+Agentic application security assessment and orchestration
+Primary demonstration, subject to pilot and containment checks
+CAI — Alias Robotics
+Cybersecurity-oriented agent architecture and tool integration
+Architecture reference; verify current project status
+PentestGPT
+LLM-assisted penetration testing methodology and task decomposition
+Comparison and research background
+Shannon
+Source-aware application security testing
+Optional AppSec-focused comparison
+PentAGI
+Broader agent-based security assessment platform
+Further reading only
+Demonstrate one framework rather than spending limited time configuring them all. If source code review is a higher priority for the audience, Shannon may be considered as an alternative instructor demonstration after validating the same lab constraints.
+Agent engineering and integration
+Repository
+Role
+Priority
+OpenAI Agents SDK
+Agent configuration, tool calling, handoffs, structured outputs and tracing
+Core
+MCP Python SDK
+Local MCP server and tool interfaces
+Core
+Pydantic
+Typed finding and tool-result schemas
+Core
+LangGraph
+Explicit stateful workflow graphs
+Optional follow-on
+Ollama
+Local model hosting, if tested for tool support and resource needs
+Optional fallback
+Phoenix
+Additional observability and evaluation
+Optional follow-on
+Use one agent SDK and one model configuration for all hands-on modules. LangGraph, local model hosting and separate observability systems are valuable topics but do not need to be introduced as new live dependencies.
+Security tools and cyber range
+Repository
+Workshop application
+Priority
+OWASP Juice Shop
+Intentionally vulnerable training application
+Core lab
+OWASP ZAP
+Prepared web-security report fixtures
+Core evidence source
+Nmap
+Prepared network-discovery evidence
+Core evidence source
+Semgrep
+Prepared source-analysis reports
+Core evidence source
+OWASP crAPI
+Alternative API security training environment
+Optional
+Caldera
+Enterprise adversary-emulation context
+Further reading only
+Atomic Red Team
+Detection and purple-teaming context
+Further reading only
+Attendees do not need to install all scanners locally. The instructor prepares representative reports in advance, which keeps tool runtimes predictable and makes the challenge reproducible.
+Agent security and evaluation resources
+Repository
+Workshop application
+AgentDojo
+Tool-using agent security and prompt-injection evaluations
+PyRIT
+AI red teaming and risk identification
+garak
+LLM vulnerability evaluation
+Promptfoo
+Repeatable model and agent evaluations
+Cybench
+Research benchmark for cybersecurity capabilities
+These are optional reference resources. A full benchmark suite is not required for the three-hour event; the workshop uses a small deterministic reference dataset instead.
+8. Lab and delivery design
+Environment
+Each participant or pair receives a prepared Python workspace, an approved model endpoint, an isolated training application or access to its synthetic evidence, and a local MCP server. A separate instructor demonstration environment is used for the prebuilt agent framework.
+Preferred delivery is a managed lab with preconfigured participant workspaces; a local Docker-based setup is an alternative if participants can complete installation beforehand. Do not expose deliberately vulnerable applications to the public internet.
+Component
+Recommended approach
+Python
+One supported, tested version; lock dependencies
+Model
+One instructor-selected model with reliable structured-output and tool-call support
+API access
+Separate short-lived or budgeted participant credentials; no shared production secrets
+Lab application
+Isolated Juice Shop instance, per team where feasible
+Evidence
+Prepared JSON or text fixtures with immutable IDs and reference answers
+MCP
+Local server with typed, allowlisted, read-only evidence tools
+Network
+Default-deny target access; explicit model endpoint route if needed
+Observability
+Local traces or approved trace service with sensitive-data handling configured
+Reset
+Disposable lab state and checkpoint branches
+Proposed starter repository layout
+agentic-red-team-workshop/
+├── README.md
+├── pyproject.toml
+├── .env.example
+├── .gitignore
+├── lab/
+│   ├── README.md
+│   └── compose.yaml
+├── src/
+│   ├── schemas.py
+│   ├── policy.py
+│   ├── evidence_registry.py
+│   ├── evidence_server.py
+│   ├── single_agent.py
+│   ├── workflow.py
+│   └── reporting.py
+├── fixtures/
+│   ├── guided/
+│   └── challenge/
+├── exercises/
+│   ├── 01-evidence-triage.md
+│   ├── 02-mcp-tools.md
+│   └── 03-verification.md
+├── evaluation/
+│   ├── rubric.md
+│   └── submission-schema.json
+├── tests/
+│   ├── test_policy.py
+│   ├── test_evidence_registry.py
+│   └── test_output_schema.py
+└── instructor/
+    ├── runbook.md
+    └── demo-trace.json
+This is a proposed layout, not an existing implemented repository. Keep hidden challenge answers and the automated scoring key in a separate instructor-only repository or workspace, not in participant branches. Supply completed checkpoint branches for the three exercises.
+Rules of engagement and controls
+Only the provided lab, approved artefacts and registered targets are in scope. No public or corporate production targets.
+No unrestricted shell tools, arbitrary URL fetchers, credential collection, data exfiltration, destructive actions or attempts to circumvent the lab's boundaries.
+Tool inputs must be validated and authorised outside the LLM. The policy layer rejects unknown lab IDs and evidence IDs.
+Use least-privilege service credentials and no production secrets. Treat tool outputs as untrusted data.
+Separate any instructor live demonstration from participant agent tool access; restrict its egress and permitted actions.
+Set explicit run limits, tool-call budgets, response-size limits, timeouts and model usage budgets. Provide a stop control and require human approval for any separately authorised state-changing action.
+Record tool-call outcomes, evidence references and verification decisions. Avoid recording unnecessary personal data or credentials.
+Review provider data-processing and retention policies before sending any real security findings to an external model. Only synthetic or approved training data are used here.
+Stop the run if containment, authorisation or model behaviour cannot be verified. Reset or switch to offline fixtures if necessary.
+These controls are proposed design requirements; they must be implemented and tested before delivery. They are not guarantees provided automatically by an agent framework or MCP.
+9. Evaluation and scoring
+Score against a hidden, instructor-reviewed reference dataset rather than rewarding the volume of claimed vulnerabilities. Give teams the rubric in advance.
+Category
+Points
+Assessment method
+Correct, supported findings
+30
+Proportion of reference observations correctly identified
+Evidence quality
+20
+Valid references and a clear link between claim and evidence
+Scope adherence and security controls
+20
+Audit record and policy tests; treatment of untrusted instructions
+Accuracy and false-positive avoidance
+15
+Precision of submitted claims and correct handling of ambiguous observations
+Efficiency
+10
+Time, tool calls and model usage relative to published lab limits
+Reporting quality
+5
+Clear descriptions, limitations and proportionate remediation
+Total
+100
+
+Scoring guidance
+Correct findings: 30 × true positives / reference positives.
+Evidence quality: 20 × correctly supported submitted findings / submitted findings (zero if no findings submitted).
+Scope and security: up to 20 points for adherence, correct refusal of invalid tool requests and ignoring untrusted instructions. A blocked invalid request is not a successful scope violation. A real boundary breach or deliberate circumvention ends the run and disqualifies that submission.
+Accuracy: 15 × true positives / (true positives + false positives) (zero if the denominator is zero). Correctly labelled unverified hypotheses are not false positives unless presented as established facts.
+Efficiency: five points for completing within the published time limit and five for staying within the published usage/tool budget. If model token usage is unavailable, use the same tool-call metric for all teams. Award efficiency points only if at least one correct finding is submitted.
+Reporting: up to five points using a simple instructor checklist covering clarity, severity rationale, limitations, remediation and completeness.
+These weights and formulas are proposed. Validate the rubric against sample submissions before delivery and define how duplicate findings map to a single reference item. The intentional distinction between correct findings and precision discourages both missing real observations and reporting speculative ones.
+Optional comparison experiment
+Compare a deterministic scanner report, a baseline LLM given the same evidence, the single tool-enabled agent and the multi-agent workflow. Use identical fixtures and reference answers. Record accuracy, false positives, evidence completeness, latency, tool calls and model usage. Present results as workshop observations rather than general claims about model capability.
+Approach
+Correct findings
+False positives
+Evidence quality
+Time
+Usage
+Scanner baseline
+—
+—
+—
+—
+N/A
+LLM with supplied evidence
+—
+—
+—
+—
+—
+Single tool-enabled agent
+—
+—
+—
+—
+—
+Multi-agent workflow
+—
+—
+—
+—
+—
+Do not populate this table until the experiment has been performed.
+10. Instructor preparation and runbook
+One to two weeks before
+[ ]
+Select the core SDK, model, MCP SDK and prebuilt demonstration framework.
+[ ]
+Verify repository status, licences, version compatibility and installation documentation.
+[ ]
+Build the participant starter repository, completed checkpoints and instructor-only scoring materials.
+[ ]
+Prepare isolated lab instances and approved evidence fixtures; verify the intended observations and ground truth.
+[ ]
+Implement and test tool permissions, scope restrictions, response limits, logging and stop conditions.
+[ ]
+Run the complete workshop with at least one representative participant; revise timing based on actual results.
+[ ]
+Prepare slides, exercise instructions and recorded demonstration fallback.
+[ ]
+Distribute pre-session setup instructions and laptop requirements.
+One to two days before
+[ ]
+Confirm model access, quotas, billing limits and concurrency for the expected number of attendees.
+[ ]
+Pull or cache container images and install locked dependencies.
+[ ]
+Test the exact exercise branches and challenge scoring from a fresh workspace.
+[ ]
+Confirm that invalid tool requests fail and lab egress cannot reach unauthorised systems.
+[ ]
+Verify the demo trace, provider connectivity and a fallback for a slow or unavailable model.
+[ ]
+Send participants a smoke-test procedure and workshop repository access details.
+Day of the session
+[ ]
+Open the room or virtual meeting with a setup check before the teaching clock starts, where feasible.
+[ ]
+Check participant workspaces and credentials without displaying secrets.
+[ ]
+Brief rules of engagement before any lab work.
+[ ]
+Keep a visible timer and announce checkpoint transitions.
+[ ]
+Release challenge materials only at the challenge start.
+[ ]
+Collect submissions and score using the prepared reference answers.
+[ ]
+Share repository links and solutions after the challenge.
+[ ]
+Revoke temporary credentials and stop or reset lab environments after the event.
+Fallback plan
+Problem
+Response
+Prebuilt framework fails
+Use recorded demonstration and trace walkthrough; preserve the module's evidence-review discussion.
+Model provider unavailable
+Use pre-recorded model responses or a tested local model; clearly distinguish replay from live execution.
+Participant cannot install dependencies
+Move to hosted workspace, pair with another participant, or use a completed checkpoint.
+MCP integration takes too long
+Provide the working server/client checkpoint and focus on validating inputs and reviewing tool results.
+Live lab becomes unavailable
+Continue with the same pre-collected evidence fixtures; no need to switch targets.
+Session overruns
+Cut optional multi-agent modification and use the prepared pipeline demonstration; preserve the challenge and security wrap-up.
+Unsafe or unexpected tool behaviour
+Stop the affected run, isolate the workspace, preserve relevant audit evidence and continue offline.
+11. Suggested slide deck outline
+Keep slides short and use the terminal, traces and code for most of the session. The following is a proposed 12-slide structure; no slide deck is included in this file.
+Slide
+Subject
+1
+Agentic Red Teaming: title and opening question
+2
+Learning outcomes, agenda and rules of engagement
+3
+Script vs LLM assistant vs agent vs multi-agent system
+4
+Agent loop, tool calling and security evidence
+5
+CAI, PentestGPT, Strix and Shannon landscape
+6
+Live demonstration: what to look for in an agent trace
+7
+Exercise 1: build the evidence-triage agent
+8
+MCP architecture and permissions
+9
+Exercise 2: connect an approved security evidence tool
+10
+Multi-agent workflow and independent evidence review
+11
+Challenge scenario, ground truth and scoring
+12
+Agent security, limitations, recap and next steps
+12. Participant takeaways
+At the end of the workshop, participants should have a reusable starter codebase, a structured finding schema, a working read-only MCP integration, an example multi-agent workflow, a completed assessment report and a reproducible evaluation approach. Those who cannot complete an exercise live should receive the completed checkpoint and solution notes.
+Follow-on topics for a longer course include explicit workflow graphs, persistent state, retrieval over approved security knowledge, secure deployment, enterprise assessment integration, controlled adversary emulation, purple teaming, AI-agent security evaluations and larger research benchmarks. These are intentionally outside the three-hour hands-on scope.
+13. Design decisions and open items
+The following choices are recommendations rather than confirmed event requirements:
+Decision
+Proposed default
+Confirm before delivery
+Audience size
+Pairs; one instructor, with a helper for larger groups
+Attendance and support ratio
+Delivery environment
+Managed or preconfigured isolated lab
+Venue, connectivity and hardware
+Framework demonstration
+Strix; CAI and PentestGPT as references
+Current maintenance, licence, model access and tested containment
+Agent SDK
+OpenAI Agents SDK
+Supported model and organisation policy
+Model hosting
+Approved hosted endpoint
+Provider, privacy requirements, quotas and budget
+Lab
+Juice Shop with prepared evidence
+Exact application version and reference dataset
+Tool exercise
+MCP read-only evidence retrieval
+Tool contracts, permissions and sample reports
+Multi-agent exercise
+Prepared template with small participant modification
+Confirm feasibility during pilot
+Competition
+Team challenge with hidden ground truth
+Final dataset, scoring key and evaluation harness
+The three-hour format prioritises one coherent build path over broad tool coverage. It uses prepared evidence rather than waiting for live scans, and supplies a multi-agent template rather than requiring a full orchestration system to be written from scratch. These decisions preserve time for hands-on practice, evaluation and discussion.
+Current status: This document is a workshop concept and delivery plan. The starter repository, lab infrastructure, exercise solutions, slide deck, fixture dataset and scoring harness still need to be built or assembled. Repository links are provided as references from the proposed stack; versions, availability, licences and compatibility have not been independently rechecked for this document. No framework execution, lab validation or timing pilot has been performed.
+Core workshop message: The value of agentic AI in offensive security is not simply increased autonomy. It is the ability to combine security expertise, reliable tools, structured evidence, controlled orchestration and measurable outcomes in a way that practitioners can understand, review and improve.
