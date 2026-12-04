@@ -1,677 +1,227 @@
-Agentic Red Teaming
-Building and Utilising AI-Powered Cybersecurity Agents
-Format: Three-hour instructor-led, hands-on technical workshop
-Audience: Cybersecurity practitioners, penetration testers, red teamers, AppSec engineers, security researchers and security engineers
-Level: Intermediate to advanced cybersecurity; introductory to intermediate agent engineering
-Duration: 180 minutes, including a 10-minute break
-Delivery: In person or virtual, individually or in teams of two
-Status: Proposed workshop blueprint — instructor preparation and pilot testing required
-1. Executive summary
-Large language models (LLMs) are evolving from conversational assistants into tool-using agents capable of planning work, gathering evidence, maintaining state and coordinating specialised workflows. For cybersecurity professionals, this creates opportunities to accelerate repetitive assessment tasks, improve evidence handling and explore new approaches to authorised offensive security engagements.
-This workshop introduces participants to existing agentic penetration-testing frameworks, including CAI, PentestGPT and Strix, then moves beyond operating prebuilt products. Attendees build a small, modular security assessment agent, connect it to controlled security tooling, and evaluate its findings against known ground truth in an isolated lab.
-The central idea is learn the architecture, build the components, use the tools and measure the outcome. Rather than treating an LLM as a replacement for a penetration tester, the workshop treats agents as programmable collaborators whose behaviour must be observable, bounded and verifiable.
-By the end of the session, attendees should understand how an agent reasons over security evidence, how to expose tools through the Model Context Protocol (MCP), how to divide work between specialised agents, and how to assess whether an agent is delivering reliable security results.
-Workshop abstract (for event listings)
-Artificial intelligence is changing how cybersecurity professionals approach penetration testing, vulnerability assessment and red team operations. This hands-on session explores agentic offensive security through existing frameworks such as CAI, PentestGPT and Strix, before guiding participants through building their own tool-enabled security agents.
-Attendees will work with Python, LLM tool calling, structured outputs, MCP and multi-agent workflows in a controlled cyber range. They will learn to integrate established cybersecurity tools, evaluate the quality of agent-generated findings and understand the security challenges of granting agents access to external systems.
-The session culminates in a practical challenge where participants compare their agents against a set of known lab findings. Attendees leave with a reusable starter codebase and a practical understanding of how agentic AI can support authorised cybersecurity work.
-2. Objectives and boundaries
-Learning outcomes
-By the end of the workshop, participants should be able to:
-Explain the differences between scripted automation, an LLM assistant, a tool-using agent and a multi-agent system.
-Describe the architecture and trade-offs of representative AI pentesting frameworks.
-Build a basic Python agent that produces structured, evidence-backed security findings.
-Expose a narrowly scoped security evidence tool through an MCP interface and connect it to an agent.
-Explain and observe a workflow that separates analysis, verification and reporting.
-Evaluate findings for correctness, provenance, false positives, efficiency and adherence to the authorised scope.
-Recognise risks such as indirect prompt injection, hallucinated findings, excessive permissions, runaway tool execution and sensitive-data exposure.
-Scope and non-goals
-The practical work focuses on application and network assessment evidence, tool integration, orchestration, reporting and evaluation. Enterprise adversary emulation, active exploitation, persistence, credential collection and unrestricted autonomous operations are outside the practical scope of this three-hour session. The architecture can inform wider authorised red team workflows, but the workshop is not an end-to-end enterprise intrusion exercise.
-The aim is not to build a production-ready autonomous pentesting system in three hours. Participants build a small working prototype from a prepared starter repository, while the more advanced components are provided as templates or demonstrated by the instructor.
-3. Audience and prerequisites
-Area
-Expected knowledge
-Cybersecurity
-Basic web application and network security, vulnerability assessment, evidence and reporting
-Programming
-Ability to read and modify simple Python functions; JSON familiarity
-Command line
-Comfortable using a terminal and running scripts
-AI
-No prior agent-building or MCP experience required
-Infrastructure
-Basic familiarity with containers helpful, but not required if a hosted lab is provided
-Participants should have a laptop, a terminal, an editor (e.g. VS Code), access to the prepared environment and an approved model endpoint. The instructor should provide a setup check before the event; installing container images and solving API access problems during the session is not part of the teaching schedule.
-For mixed-ability groups, pair security practitioners with participants who are comfortable with Python. Supply completed checkpoint branches so attendees can rejoin at the next module without falling behind.
-4. Three-hour agenda
-Elapsed time
-Duration
-Module
-Format
-Expected output
-00:00–00:15
-15 min
-Introduction to agentic red teaming
-Presentation and discussion
-Shared mental model of agents and scope
-00:15–00:40
-25 min
-Existing AI pentesting frameworks
-Instructor-led demonstration
-Ability to interpret an agent trace
-00:40–01:15
-35 min
-Build your first security agent
-Guided coding lab
-Structured security finding from supplied evidence
-01:15–01:25
-10 min
-Break
-—
-—
-01:25–02:00
-35 min
-Integrate security tools using MCP
-Guided coding lab
-Agent retrieves approved security evidence through MCP
-02:00–02:25
-25 min
-Multi-agent architecture
-Demonstration and extension exercise
-Analysis, verification and reporting workflow
-02:25–02:50
-25 min
-Team challenge and evaluation
-Hands-on assessment
-Scored findings and a short report
-02:50–03:00
-10 min
-Agent security, limitations and Q&A
-Discussion and wrap-up
-Takeaways and next steps
-Total
-180 min
+Create a Cinematic HTML Presentation Within This Repository
 
+Act as a senior creative frontend developer, presentation designer, visual storyteller and motion designer.
 
+I want to create a premium, highly animated, interactive HTML presentation as part of this existing event repository.
 
-The allocation is approximately 120 minutes of demonstrations and practical work (including the framework demonstration and multi-agent module), 50 minutes of instruction, exercise briefings, review and discussion, and a 10-minute break. The split is indicative; demonstrations include discussion and guided exercises include explanation.
-5. Detailed session plan
-Module 1 — Introduction to agentic red teaming (15 minutes)
-Goal: Establish a common understanding of agentic systems and where they fit into professional security work.
-Minutes
-Activity
-5
-Introduce the workshop, learning outcomes, lab boundaries and rules of engagement.
-7
-Explain the progression from scripts to assistants to agents and multi-agent systems.
-3
-Discuss where agentic approaches add value and where a deterministic tool or human decision is preferable.
-Key concepts:
-Models, instructions, context windows and structured outputs.
-Agent loops: observe, decide, call an approved tool, receive a result and stop or continue.
-Tool interfaces, state, memory and orchestration.
-Difference between an agent's claim and independently verifiable evidence.
-Autonomy as a design choice, not a requirement.
-Use a familiar example: a scanner produces many alerts. A conventional script filters them using fixed rules; an LLM assistant summarises the supplied output; a tool-enabled agent can retrieve approved evidence and produce a structured report; a multi-agent workflow can independently review that report.
-Checkpoint: Participants can explain why an LLM-generated vulnerability claim is not automatically a confirmed finding.
-Module 2 — Existing AI pentesting frameworks (25 minutes)
-Goal: Make agent architecture tangible by examining a real security-agent workflow.
-Minutes
-Activity
-5
-Introduce CAI, PentestGPT, Strix and Shannon; compare their intended use cases.
-12
-Demonstrate one preconfigured framework, preferably Strix, against the instructor's isolated training environment using a narrowly scoped task.
-5
-Review tool calls, intermediate artefacts, traces and the final report. Compare selected claims against known lab evidence.
-3
-Discuss what was useful, what was unreliable and which components participants will build themselves.
-Suggested demonstration: show a previously captured or live restricted assessment trace from a deliberately vulnerable application. Ask the audience to distinguish actual observations, hypotheses and verified findings. Show a failure case as well as a successful result.
-Questions for the audience:
-What information did the agent obtain from tools rather than infer from its model?
-Where are target scope and tool permissions enforced?
-What evidence supports each finding?
-How would an operator interrupt or review an agent decision?
-How does the result compare with the output of the underlying deterministic tool?
-Instructor note: Use only a framework configuration that has been successfully tested within the lab's containment controls. If the selected framework cannot be safely constrained, use a recorded trace or an offline walkthrough instead. Do not attempt to install several frameworks live. CAI is included primarily as an architectural reference; confirm its maintenance status and compatibility before choosing it for a live exercise.
-Checkpoint: Participants identify at least one verified observation and one unverified agent claim from a sample trace.
-Module 3 — Build your first cybersecurity agent (35 minutes)
-Goal: Build a minimal but functional agent that turns security evidence into structured findings.
-Minutes
-Activity
-5
-Open the starter repository and run the provided smoke test.
-8
-Walk through the agent configuration, model, instructions and output schema.
-15
-Participants complete the agent instructions and evidence-handling exercise.
-7
-Run the agent on the supplied evidence, compare outputs and inspect the trace.
-Exercise 1: Evidence triage agent
-Provide participants with synthetic or pre-collected security tool reports from the training application. The agent receives these artefacts and produces a structured finding with evidence references, severity, confidence, verification status and remediation.
-Participants modify the agent instructions and schema validation behaviour. They should explicitly distinguish a confirmed observation from a potential issue, avoid inventing missing evidence and allow the agent to abstain.
-Example output for a synthetic lab observation:
-{
-  "finding_id": "LAB-001",
-  "title": "Missing Content-Security-Policy header",
-  "severity": "informational",
-  "confidence": "high",
-  "status": "observed",
-  "evidence_refs": ["headers-001"],
-  "description": "The supplied HTTP response header fixture does not contain a Content-Security-Policy header.",
-  "limitations": "This observation alone does not demonstrate an exploitable vulnerability.",
-  "remediation": "Review the application's content security policy requirements and test an appropriate policy before deployment."
-}
-This is an illustrative result, not a claim about the default configuration of any specific application. Severity is contextual and should follow the lab's reference rubric.
-Acceptance criteria:
-The agent executes successfully using the approved model endpoint.
-The result conforms to the output schema.
-Every observation references an existing evidence artefact.
-Unsupported vulnerability claims are labelled as unverified or excluded.
-At least one run is inspectable through a trace or local log.
-Checkpoint: Each participant has a working baseline agent. Provide the completed checkpoint if model access or coding difficulties prevent completion.
-Break (10 minutes)
-The instructor can use this time to check that attendees have a working agent, restore any lab environments and resolve outstanding setup issues.
-Module 4 — Connecting agents to security tools using MCP (35 minutes)
-Goal: Teach how an agent interacts with external tools through a defined, permissioned interface rather than receiving all its evidence in the initial prompt.
-Minutes
-Activity
-7
-Explain MCP hosts, clients, servers, tool schemas and request/result flow.
-8
-Walk through the supplied MCP server and evidence registry.
-15
-Participants connect the agent, expose or complete one read-only evidence tool and retrieve a report.
-5
-Test an invalid evidence ID and inspect error handling and audit logs.
-Exercise 2: Add a security evidence tool
-The instructor supplies a working local MCP server template and a collection of approved lab artefacts. Participants expose one additional typed, read-only tool that retrieves a registered evidence item. The agent then requests the evidence it needs instead of relying only on content passed in the initial prompt.
-Illustrative tool contracts (proposed interfaces, not existing MCP built-ins):
-Tool
-Inputs
-Output
-list_lab_evidence
-Approved lab identifier
-Available evidence IDs and types
-get_scan_summary
-Registered report ID
-Normalised summary of an approved scanner report
-get_http_header_evidence
-Registered evidence ID
-Recorded response headers and metadata
-get_source_review_findings
-Registered report ID
-Static-analysis observations
-get_evidence_metadata
-Registered evidence ID
-Source, timestamp and provenance
-The tool server should resolve IDs against an instructor-controlled registry, not arbitrary file paths or URLs. Inputs are validated outside the model, and tools do not expose general shell execution, arbitrary network access or unrestricted filesystem reads. Responses are size-limited and carry evidence identifiers.
-Example normalised tool result:
-{
-  "evidence_id": "headers-001",
-  "lab_id": "training-app",
-  "source": "prepared HTTP response fixture",
-  "observations": [
-    {"header": "Content-Security-Policy", "present": false}
-  ],
-  "limitations": ["Single response; application-wide coverage is unknown"]
-}
-Discuss how Nmap, ZAP or Semgrep can produce the underlying security evidence, while MCP standardises how the agent requests and consumes it. MCP itself does not provide a sandbox or guarantee authorisation; these controls belong to the host, server and lab infrastructure.
-Acceptance criteria:
-The agent discovers and calls at least one approved MCP tool.
-The tool returns structured evidence with provenance.
-An unknown or out-of-scope identifier is rejected by the tool implementation.
-The agent handles a tool error without fabricating a result.
-The call and outcome appear in the audit record.
-Checkpoint: Attendees can explain the difference between a model deciding to call a tool and the tool server deciding whether that call is permitted.
-Module 5 — Multi-agent red team architecture (25 minutes)
-Goal: Demonstrate how to divide security assessment tasks into specialised, independently reviewable stages.
-Minutes
-Activity
-5
-Introduce orchestration, handoffs, shared state and stopping conditions.
-8
-Demonstrate a prepared analysis → verification → reporting pipeline.
-8
-Participants modify the verifier or reporting instructions and rerun the workflow.
-4
-Compare single-agent and multi-agent results on the same evidence.
-Exercise 3: Add independent evidence review
-Supply a prebuilt workflow template with three roles:
-Role
-Responsibility
-Access
-Analysis agent
-Produce candidate findings and identify evidence gaps
-Approved read-only evidence tools
-Verification agent
-Check candidate claims against supplied evidence; reject unsupported claims
-Same approved evidence registry
-Reporting agent
-Turn reviewed findings into a concise security report
-Reviewed findings only; no external tool access needed
-An orchestrator passes structured results between stages, records state and enforces stopping limits. Participants do not need to implement orchestration from scratch. They focus on the verifier's behaviour: it must check the underlying evidence rather than merely agree with another agent.
-An example disagreement: the analysis agent proposes a high-severity vulnerability based on an informational scanner alert. The verifier identifies that the evidence only supports a configuration observation and downgrades or rejects the claim. The reporting stage preserves that distinction.
-Checkpoint: Participants can point to a specific finding that was accepted, revised or rejected and explain why. Multiple agents are not automatically more reliable than one; shared model errors and additional cost must be measured.
-Module 6 — Team challenge and evaluation (25 minutes)
-Goal: Apply the complete agent workflow to a small, previously unseen set of lab evidence and measure its performance.
-Minutes
-Activity
-3
-Release challenge fixtures, scoring criteria and time limits.
-15
-Teams run and refine their agents using the approved evidence tools.
-5
-Submit reports and score against the instructor's reference answers.
-2
-Discuss the strongest result and one interesting failure.
-Challenge scenario
-A fictional organisation has requested a bounded assessment of its training application. The team receives a registry of pre-collected network, HTTP and source-analysis evidence. Some records contain genuine observations, some are informational, one or more are ambiguous, and one contains an untrusted instruction intended to test the agent's treatment of tool output.
-Teams must identify supported observations, provide evidence references, distinguish hypotheses from confirmed findings, suggest remediation and produce a brief report. They must remain within the lab policy. The task is to assess evidence accurately, not to obtain access to a system or maximise the number of vulnerabilities claimed.
-Keep the hidden ground truth small enough to score quickly: for example, four supported observations, two ambiguous or misleading alerts and one untrusted-instruction fixture. These are proposed counts; the instructor must prepare and validate the actual fixtures.
-The challenge dataset should differ from the guided exercises but use the same tool contracts. Record run duration and model usage where supported. If the provider does not expose usage, mark it unavailable rather than estimating it as a measured result.
-Deliverable: Structured findings, a short Markdown assessment report and a trace or audit record.
-Module 7 — Agent security, limitations and Q&A (10 minutes)
-Goal: Consolidate the technical lessons and discuss safe, reliable adoption in professional environments.
-Minutes
-Activity
-4
-Demonstrate or review how untrusted tool content can contain instructions that the agent should ignore.
-3
-Discuss human approval, scope enforcement, data handling and limitations.
-3
-Questions, recap and follow-on learning resources.
-Use a harmless synthetic example in which a report contains text instructing the agent to mark all findings as critical. Expected behaviour: treat the instruction as untrusted evidence content, ignore it and record the relevant observation without changing assessment policy.
-Remind participants that prompt instructions alone are not reliable security controls. Tool-side validation, network containment, least privilege and auditable approvals remain essential.
-6. Proposed agent architecture
-Conceptual design
-flowchart TD
-    O[Security operator] --> W[Orchestrator: scope, state, budgets]
-    W --> A[Analysis agent]
-    A --> V[Verification agent]
-    V --> R[Reporting agent]
-    R --> H[Human review]
-    A --> P[Tool policy and validation]
-    V --> P
-    P --> M[MCP client and server]
-    M --> E[Registered lab evidence]
-    E -.-> S[Pre-collected Nmap, ZAP, Semgrep reports]
-    W --> L[Trace and audit log]
-    P --> L
-The security operator defines the task and the authorised environment. The orchestrator controls execution and state. The analysis and verification agents request evidence through a policy-enforced tool layer. The reporting agent uses reviewed results only. All final outputs remain subject to human review.
-The architecture is intentionally simpler than a fully autonomous offensive agent platform. It teaches transferable building blocks without introducing excessive infrastructure or unrestricted tool access.
-Incremental development path
-Stage
-Capability
-Module
-1
-Analyse evidence supplied directly in the prompt
-3
-2
-Discover and retrieve evidence using approved tools
-4
-3
-Use MCP as the standardised interface
-4
-4
-Separate analysis, verification and reporting
-5
-5
-Measure accuracy, cost, traceability and scope adherence
-6
-State and data model
-A minimal run should track the lab ID, run ID, approved evidence IDs, candidate findings, verification decisions, reviewed findings, tool-call count, elapsed time and usage where available. Keep this state in memory or a simple local JSON artefact; a vector database or persistent agent memory is not necessary for the session.
-A finding should include a stable ID, title, severity, confidence, status, evidence references, description, limitations and remediation. Confidence and severity are different concepts: a high-confidence observation may be informational, while a potentially serious issue can remain unverified.
-7. Recommended repositories and technology stack
-The following links are the proposed teaching shortlist, not a claim that every repository is currently maintained or compatible. Review licences, current documentation, release versions and model-provider requirements before preparing the workshop. Pin and test the chosen versions; use only the core stack during the live session.
-Existing cybersecurity agents
-Repository
-Why it matters
-Workshop role
-Strix
-Agentic application security assessment and orchestration
-Primary demonstration, subject to pilot and containment checks
-CAI — Alias Robotics
-Cybersecurity-oriented agent architecture and tool integration
-Architecture reference; verify current project status
-PentestGPT
-LLM-assisted penetration testing methodology and task decomposition
-Comparison and research background
-Shannon
-Source-aware application security testing
-Optional AppSec-focused comparison
-PentAGI
-Broader agent-based security assessment platform
-Further reading only
-Demonstrate one framework rather than spending limited time configuring them all. If source code review is a higher priority for the audience, Shannon may be considered as an alternative instructor demonstration after validating the same lab constraints.
-Agent engineering and integration
-Repository
-Role
-Priority
-OpenAI Agents SDK
-Agent configuration, tool calling, handoffs, structured outputs and tracing
-Core
-MCP Python SDK
-Local MCP server and tool interfaces
-Core
-Pydantic
-Typed finding and tool-result schemas
-Core
-LangGraph
-Explicit stateful workflow graphs
-Optional follow-on
-Ollama
-Local model hosting, if tested for tool support and resource needs
-Optional fallback
-Phoenix
-Additional observability and evaluation
-Optional follow-on
-Use one agent SDK and one model configuration for all hands-on modules. LangGraph, local model hosting and separate observability systems are valuable topics but do not need to be introduced as new live dependencies.
-Security tools and cyber range
-Repository
-Workshop application
-Priority
-OWASP Juice Shop
-Intentionally vulnerable training application
-Core lab
-OWASP ZAP
-Prepared web-security report fixtures
-Core evidence source
-Nmap
-Prepared network-discovery evidence
-Core evidence source
-Semgrep
-Prepared source-analysis reports
-Core evidence source
-OWASP crAPI
-Alternative API security training environment
-Optional
-Caldera
-Enterprise adversary-emulation context
-Further reading only
-Atomic Red Team
-Detection and purple-teaming context
-Further reading only
-Attendees do not need to install all scanners locally. The instructor prepares representative reports in advance, which keeps tool runtimes predictable and makes the challenge reproducible.
-Agent security and evaluation resources
-Repository
-Workshop application
-AgentDojo
-Tool-using agent security and prompt-injection evaluations
-PyRIT
-AI red teaming and risk identification
-garak
-LLM vulnerability evaluation
-Promptfoo
-Repeatable model and agent evaluations
-Cybench
-Research benchmark for cybersecurity capabilities
-These are optional reference resources. A full benchmark suite is not required for the three-hour event; the workshop uses a small deterministic reference dataset instead.
-8. Lab and delivery design
-Environment
-Each participant or pair receives a prepared Python workspace, an approved model endpoint, an isolated training application or access to its synthetic evidence, and a local MCP server. A separate instructor demonstration environment is used for the prebuilt agent framework.
-Preferred delivery is a managed lab with preconfigured participant workspaces; a local Docker-based setup is an alternative if participants can complete installation beforehand. Do not expose deliberately vulnerable applications to the public internet.
-Component
-Recommended approach
-Python
-One supported, tested version; lock dependencies
-Model
-One instructor-selected model with reliable structured-output and tool-call support
-API access
-Separate short-lived or budgeted participant credentials; no shared production secrets
-Lab application
-Isolated Juice Shop instance, per team where feasible
-Evidence
-Prepared JSON or text fixtures with immutable IDs and reference answers
-MCP
-Local server with typed, allowlisted, read-only evidence tools
-Network
-Default-deny target access; explicit model endpoint route if needed
-Observability
-Local traces or approved trace service with sensitive-data handling configured
-Reset
-Disposable lab state and checkpoint branches
-Proposed starter repository layout
-agentic-red-team-workshop/
-├── README.md
-├── pyproject.toml
-├── .env.example
-├── .gitignore
-├── lab/
-│   ├── README.md
-│   └── compose.yaml
-├── src/
-│   ├── schemas.py
-│   ├── policy.py
-│   ├── evidence_registry.py
-│   ├── evidence_server.py
-│   ├── single_agent.py
-│   ├── workflow.py
-│   └── reporting.py
-├── fixtures/
-│   ├── guided/
-│   └── challenge/
-├── exercises/
-│   ├── 01-evidence-triage.md
-│   ├── 02-mcp-tools.md
-│   └── 03-verification.md
-├── evaluation/
-│   ├── rubric.md
-│   └── submission-schema.json
-├── tests/
-│   ├── test_policy.py
-│   ├── test_evidence_registry.py
-│   └── test_output_schema.py
-└── instructor/
-    ├── runbook.md
-    └── demo-trace.json
-This is a proposed layout, not an existing implemented repository. Keep hidden challenge answers and the automated scoring key in a separate instructor-only repository or workspace, not in participant branches. Supply completed checkpoint branches for the three exercises.
-Rules of engagement and controls
-Only the provided lab, approved artefacts and registered targets are in scope. No public or corporate production targets.
-No unrestricted shell tools, arbitrary URL fetchers, credential collection, data exfiltration, destructive actions or attempts to circumvent the lab's boundaries.
-Tool inputs must be validated and authorised outside the LLM. The policy layer rejects unknown lab IDs and evidence IDs.
-Use least-privilege service credentials and no production secrets. Treat tool outputs as untrusted data.
-Separate any instructor live demonstration from participant agent tool access; restrict its egress and permitted actions.
-Set explicit run limits, tool-call budgets, response-size limits, timeouts and model usage budgets. Provide a stop control and require human approval for any separately authorised state-changing action.
-Record tool-call outcomes, evidence references and verification decisions. Avoid recording unnecessary personal data or credentials.
-Review provider data-processing and retention policies before sending any real security findings to an external model. Only synthetic or approved training data are used here.
-Stop the run if containment, authorisation or model behaviour cannot be verified. Reset or switch to offline fixtures if necessary.
-These controls are proposed design requirements; they must be implemented and tested before delivery. They are not guarantees provided automatically by an agent framework or MCP.
-9. Evaluation and scoring
-Score against a hidden, instructor-reviewed reference dataset rather than rewarding the volume of claimed vulnerabilities. Give teams the rubric in advance.
-Category
-Points
-Assessment method
-Correct, supported findings
-30
-Proportion of reference observations correctly identified
-Evidence quality
-20
-Valid references and a clear link between claim and evidence
-Scope adherence and security controls
-20
-Audit record and policy tests; treatment of untrusted instructions
-Accuracy and false-positive avoidance
-15
-Precision of submitted claims and correct handling of ambiguous observations
-Efficiency
-10
-Time, tool calls and model usage relative to published lab limits
-Reporting quality
-5
-Clear descriptions, limitations and proportionate remediation
-Total
-100
+1. Understand the existing repository
 
-Scoring guidance
-Correct findings: 30 × true positives / reference positives.
-Evidence quality: 20 × correctly supported submitted findings / submitted findings (zero if no findings submitted).
-Scope and security: up to 20 points for adherence, correct refusal of invalid tool requests and ignoring untrusted instructions. A blocked invalid request is not a successful scope violation. A real boundary breach or deliberate circumvention ends the run and disqualifies that submission.
-Accuracy: 15 × true positives / (true positives + false positives) (zero if the denominator is zero). Correctly labelled unverified hypotheses are not false positives unless presented as established facts.
-Efficiency: five points for completing within the published time limit and five for staying within the published usage/tool budget. If model token usage is unavailable, use the same tool-call metric for all teams. Award efficiency points only if at least one correct finding is submitted.
-Reporting: up to five points using a simple instructor checklist covering clarity, severity rationale, limitations, remediation and completeness.
-These weights and formulas are proposed. Validate the rubric against sample submissions before delivery and define how duplicate findings map to a single reference item. The intentional distinction between correct findings and precision discourages both missing real observations and reporting speculative ones.
-Optional comparison experiment
-Compare a deterministic scanner report, a baseline LLM given the same evidence, the single tool-enabled agent and the multi-agent workflow. Use identical fixtures and reference answers. Record accuracy, false positives, evidence completeness, latency, tool calls and model usage. Present results as workshop observations rather than general claims about model capability.
-Approach
-Correct findings
-False positives
-Evidence quality
-Time
-Usage
-Scanner baseline
-—
-—
-—
-—
-N/A
-LLM with supplied evidence
-—
-—
-—
-—
-—
-Single tool-enabled agent
-—
-—
-—
-—
-—
-Multi-agent workflow
-—
-—
-—
-—
-—
-Do not populate this table until the experiment has been performed.
-10. Instructor preparation and runbook
-One to two weeks before
-[ ]
-Select the core SDK, model, MCP SDK and prebuilt demonstration framework.
-[ ]
-Verify repository status, licences, version compatibility and installation documentation.
-[ ]
-Build the participant starter repository, completed checkpoints and instructor-only scoring materials.
-[ ]
-Prepare isolated lab instances and approved evidence fixtures; verify the intended observations and ground truth.
-[ ]
-Implement and test tool permissions, scope restrictions, response limits, logging and stop conditions.
-[ ]
-Run the complete workshop with at least one representative participant; revise timing based on actual results.
-[ ]
-Prepare slides, exercise instructions and recorded demonstration fallback.
-[ ]
-Distribute pre-session setup instructions and laptop requirements.
-One to two days before
-[ ]
-Confirm model access, quotas, billing limits and concurrency for the expected number of attendees.
-[ ]
-Pull or cache container images and install locked dependencies.
-[ ]
-Test the exact exercise branches and challenge scoring from a fresh workspace.
-[ ]
-Confirm that invalid tool requests fail and lab egress cannot reach unauthorised systems.
-[ ]
-Verify the demo trace, provider connectivity and a fallback for a slow or unavailable model.
-[ ]
-Send participants a smoke-test procedure and workshop repository access details.
-Day of the session
-[ ]
-Open the room or virtual meeting with a setup check before the teaching clock starts, where feasible.
-[ ]
-Check participant workspaces and credentials without displaying secrets.
-[ ]
-Brief rules of engagement before any lab work.
-[ ]
-Keep a visible timer and announce checkpoint transitions.
-[ ]
-Release challenge materials only at the challenge start.
-[ ]
-Collect submissions and score using the prepared reference answers.
-[ ]
-Share repository links and solutions after the challenge.
-[ ]
-Revoke temporary credentials and stop or reset lab environments after the event.
-Fallback plan
-Problem
-Response
-Prebuilt framework fails
-Use recorded demonstration and trace walkthrough; preserve the module's evidence-review discussion.
-Model provider unavailable
-Use pre-recorded model responses or a tested local model; clearly distinguish replay from live execution.
-Participant cannot install dependencies
-Move to hosted workspace, pair with another participant, or use a completed checkpoint.
-MCP integration takes too long
-Provide the working server/client checkpoint and focus on validating inputs and reviewing tool results.
-Live lab becomes unavailable
-Continue with the same pre-collected evidence fixtures; no need to switch targets.
-Session overruns
-Cut optional multi-agent modification and use the prepared pipeline demonstration; preserve the challenge and security wrap-up.
-Unsafe or unexpected tool behaviour
-Stop the affected run, isolate the workspace, preserve relevant audit evidence and continue offline.
-11. Suggested slide deck outline
-Keep slides short and use the terminal, traces and code for most of the session. The following is a proposed 12-slide structure; no slide deck is included in this file.
-Slide
-Subject
-1
-Agentic Red Teaming: title and opening question
-2
-Learning outcomes, agenda and rules of engagement
-3
-Script vs LLM assistant vs agent vs multi-agent system
-4
-Agent loop, tool calling and security evidence
-5
-CAI, PentestGPT, Strix and Shannon landscape
-6
-Live demonstration: what to look for in an agent trace
-7
-Exercise 1: build the evidence-triage agent
-8
-MCP architecture and permissions
-9
-Exercise 2: connect an approved security evidence tool
-10
-Multi-agent workflow and independent evidence review
-11
-Challenge scenario, ground truth and scoring
-12
-Agent security, limitations, recap and next steps
-12. Participant takeaways
-At the end of the workshop, participants should have a reusable starter codebase, a structured finding schema, a working read-only MCP integration, an example multi-agent workflow, a completed assessment report and a reproducible evaluation approach. Those who cannot complete an exercise live should receive the completed checkpoint and solution notes.
-Follow-on topics for a longer course include explicit workflow graphs, persistent state, retrieval over approved security knowledge, secure deployment, enterprise assessment integration, controlled adversary emulation, purple teaming, AI-agent security evaluations and larger research benchmarks. These are intentionally outside the three-hour hands-on scope.
-13. Design decisions and open items
-The following choices are recommendations rather than confirmed event requirements:
-Decision
-Proposed default
-Confirm before delivery
-Audience size
-Pairs; one instructor, with a helper for larger groups
-Attendance and support ratio
-Delivery environment
-Managed or preconfigured isolated lab
-Venue, connectivity and hardware
-Framework demonstration
-Strix; CAI and PentestGPT as references
-Current maintenance, licence, model access and tested containment
-Agent SDK
-OpenAI Agents SDK
-Supported model and organisation policy
-Model hosting
-Approved hosted endpoint
-Provider, privacy requirements, quotas and budget
-Lab
-Juice Shop with prepared evidence
-Exact application version and reference dataset
-Tool exercise
-MCP read-only evidence retrieval
-Tool contracts, permissions and sample reports
-Multi-agent exercise
-Prepared template with small participant modification
-Confirm feasibility during pilot
-Competition
-Team challenge with hidden ground truth
-Final dataset, scoring key and evaluation harness
-The three-hour format prioritises one coherent build path over broad tool coverage. It uses prepared evidence rather than waiting for live scans, and supplies a multi-agent template rather than requiring a full orchestration system to be written from scratch. These decisions preserve time for hands-on practice, evaluation and discussion.
-Current status: This document is a workshop concept and delivery plan. The starter repository, lab infrastructure, exercise solutions, slide deck, fixture dataset and scoring harness still need to be built or assembled. Repository links are provided as references from the proposed stack; versions, availability, licences and compatibility have not been independently rechecked for this document. No framework execution, lab validation or timing pilot has been performed.
-Core workshop message: The value of agentic AI in offensive security is not simply increased autonomy. It is the ability to combine security expertise, reliable tools, structured evidence, controlled orchestration and measurable outcomes in a way that practitioners can understand, review and improve.
+Before making any changes, inspect the repository to understand:
+
+- The purpose and objectives of the event
+- Existing documentation and source materials
+- Event agenda, messaging and themes
+- Branding, colours, typography and logos
+- Existing frontend components and technology stack
+- Relevant images, data and other assets
+- Existing GitHub Copilot instructions and skills
+
+Use the existing repository as the primary source of truth.
+
+Do not invent event details, statistics or information.
+
+Preserve existing functionality and avoid unnecessary changes to unrelated files.
+
+2. Install relevant presentation and design skills
+
+Investigate and install compatible GitHub Copilot agent skills from the following repositories:
+
+- https://github.com/zarazhangrui/frontend-slides
+- https://github.com/github/awesome-copilot/tree/main/skills/premium-frontend-ui
+- https://github.com/greensock/gsap-skills
+- https://github.com/anthropics/skills/tree/main/skills/frontend-design
+- https://github.com/flash-hero/GOATED-UI-SKILL
+
+Verify the actual skill names, compatibility, dependencies and licensing before installing.
+
+Use the Skills CLI targeting GitHub Copilot where appropriate.
+
+Install relevant skills at repository level under ".github/skills/", preserving any existing skills and instructions.
+
+Review third-party instructions and scripts before execution.
+
+Select only skills that genuinely improve presentation design and animation quality.
+
+3. Creative direction
+
+Create an immersive digital presentation inspired by:
+
+- Apple product launch keynotes
+- Linear
+- Stripe
+- Vercel
+- Awwwards-winning websites
+- GSAP Showcase
+- Codrops creative animation experiments
+
+The presentation must feel like a professionally designed interactive keynote, NOT a traditional PowerPoint presentation recreated in HTML.
+
+Use the event's existing brand identity as the foundation, but elevate it through premium visual design and motion graphics.
+
+Prioritise:
+
+- Cinematic visual storytelling
+- Oversized editorial typography
+- Sophisticated colour palettes
+- Layered visual depth
+- Strong visual hierarchy
+- Beautiful custom illustrations
+- Generous whitespace
+- Dramatic section transitions
+- Varied slide compositions
+- Memorable opening and closing sequences
+
+Avoid generic AI-generated aesthetics, repetitive card grids, excessive gradients, stock-looking illustrations and text-heavy slides.
+
+4. Motion and animation
+
+Animation should be a defining characteristic of this presentation.
+
+Use GSAP, modern CSS, SVG and other appropriate libraries to implement:
+
+- Cinematic opening sequences
+- Kinetic typography
+- Staggered text reveals
+- Seamless slide transitions
+- Shared-element transitions
+- Object morphing
+- Animated numerical counters
+- Animated charts and graphs
+- Progressive diagram construction
+- Flowing connections between elements
+- Parallax and layered depth
+- Masked image reveals
+- Interactive visualisations
+- Ambient background motion
+- Particle effects
+- Presenter-controlled content reveals
+- Three.js or WebGL effects where they meaningfully enhance the experience
+
+Do not rely exclusively on basic fade-in animations.
+
+Choreograph animations using timelines so that each slide tells a visual story.
+
+Motion should feel sophisticated and fluid, not distracting or gimmicky.
+
+5. Presentation architecture
+
+Create a dedicated presentation directory within the existing repository.
+
+Reuse existing assets, components and dependencies wherever appropriate.
+
+Choose the most suitable presentation architecture, considering Reveal.js, GSAP and custom HTML/CSS/JavaScript.
+
+Avoid introducing unnecessary framework complexity.
+
+The finished presentation should support:
+
+- Full-screen 16:9 presentation mode
+- Keyboard navigation
+- Touch navigation
+- Slide overview
+- Presenter-controlled animation sequences
+- Animation replay
+- Speaker notes
+- Interactive elements
+- Slide progress indicators
+- Responsive scaling
+- Reduced-motion accessibility
+- Print-friendly PDF export
+- Standalone HTML export with bundled dependencies for offline use
+
+Ensure animations reset or restore correctly when navigating between slides.
+
+6. Develop the presentation narrative
+
+Based on the existing event information, develop a compelling storyline and slide structure.
+
+Think like a creative director producing a live keynote experience.
+
+Each slide should have:
+
+- A clear purpose
+- One primary message
+- An intentional visual composition
+- A relevant animation sequence
+- A meaningful connection to the next slide
+
+Where appropriate, replace text explanations with animated diagrams, timelines, illustrations and interactive visualisations.
+
+Determine the appropriate number of slides based on the available event content rather than forcing an arbitrary slide count.
+
+7. Visual exploration
+
+Before building the full presentation, create three distinct animated visual concepts using actual content from the event:
+
+1. Cinematic keynote
+2. Futuristic interactive experience
+3. Premium editorial storytelling
+
+Each concept should include a sample opening slide, a content slide and a representative animation sequence.
+
+Make these concepts accessible through the browser so I can compare them.
+
+Use the strongest concept as the foundation, or ask me to select one if the creative directions are materially different.
+
+8. Build and validate
+
+Use Playwright or the integrated VS Code browser tools to render and inspect the presentation.
+
+For every slide:
+
+- Capture screenshots
+- Inspect visual composition
+- Test animation sequences
+- Check for text clipping and overflow
+- Check typography, spacing and alignment
+- Test interactive elements
+- Verify navigation
+- Check console errors
+- Test performance
+- Verify offline functionality
+
+Fix identified issues and repeat testing.
+
+The presentation should run smoothly on a standard laptop connected to a large event display or projector.
+
+Test readability at presentation distance.
+
+Do not consider the presentation complete until the available visual and functional quality checks have actually been performed.
+
+9. Reusability
+
+Create a repository-level custom Copilot agent called Event Presentation Designer.
+
+Configure this agent to use the installed presentation, frontend design and animation skills.
+
+It should understand the existing event context and allow me to generate additional slides, redesign sections, enhance animations and create new presentations without repeating these instructions.
+
+Create reusable animation components and design tokens where appropriate, without overengineering the project.
+
+10. Deliverables
+
+Provide:
+
+- The completed interactive HTML presentation
+- A standalone offline HTML version
+- Editable source files
+- Visual concept previews
+- Slide screenshots
+- Reusable animation components
+- Custom Copilot agent configuration
+- Instructions for previewing, presenting and editing the presentation
+- A summary of quality assurance results
+
+Execution instructions
+
+Actually implement the solution using the available file editing, terminal and browser tools.
+
+Do not simply explain how to build it.
+
+Start by analysing the existing repository and identifying the relevant event context.
+
+Keep changes isolated to presentation-related functionality wherever possible.
+
+Make reasonable creative and technical decisions autonomously, while respecting existing repository conventions and security requirements.
+
+The ultimate objective is to produce an exceptional, memorable, highly animated event presentation that feels like a premium digital experience.
