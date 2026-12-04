@@ -1,227 +1,249 @@
-Create a Cinematic HTML Presentation Within This Repository
+Upgrade the existing presentation into an immersive 3D cinematic experience
 
-Act as a senior creative frontend developer, presentation designer, visual storyteller and motion designer.
+Review the HTML presentation you have already created in this repository.
 
-I want to create a premium, highly animated, interactive HTML presentation as part of this existing event repository.
+The existing presentation is a starting point, but it does not have the level of immersive 3D animation and cinematic storytelling that I want.
 
-1. Understand the existing repository
+I want a substantial visual and technical upgrade, not simply additional CSS transitions.
 
-Before making any changes, inspect the repository to understand:
+Mandatory technology
 
-- The purpose and objectives of the event
-- Existing documentation and source materials
-- Event agenda, messaging and themes
-- Branding, colours, typography and logos
-- Existing frontend components and technology stack
-- Relevant images, data and other assets
-- Existing GitHub Copilot instructions and skills
+Implement genuine real-time 3D graphics using:
 
-Use the existing repository as the primary source of truth.
+- Three.js
+- WebGL
+- GSAP animation timelines
+- Custom shaders where appropriate
+- BufferGeometry and particle systems
+- Perspective cameras
+- Dynamic lighting
+- Selective post-processing and bloom effects
+- Instanced meshes for efficient rendering
 
-Do not invent event details, statistics or information.
+Three.js is a mandatory requirement, not an optional enhancement.
 
-Preserve existing functionality and avoid unnecessary changes to unrelated files.
+Investigate and install relevant compatible agent skills from:
 
-2. Install relevant presentation and design skills
-
-Investigate and install compatible GitHub Copilot agent skills from the following repositories:
-
-- https://github.com/zarazhangrui/frontend-slides
-- https://github.com/github/awesome-copilot/tree/main/skills/premium-frontend-ui
+- https://github.com/alton47/threejs-skills
+- https://github.com/mitechell/Three.js-Skills
+- https://github.com/emiliodominguez/threejs-skills
 - https://github.com/greensock/gsap-skills
-- https://github.com/anthropics/skills/tree/main/skills/frontend-design
-- https://github.com/flash-hero/GOATED-UI-SKILL
 
-Verify the actual skill names, compatibility, dependencies and licensing before installing.
+Verify compatibility, review third-party scripts, and install only the relevant skills.
 
-Use the Skills CLI targeting GitHub Copilot where appropriate.
+Use the official Three.js examples as technical and creative references:
+https://threejs.org/examples/
 
-Install relevant skills at repository level under ".github/skills/", preserving any existing skills and instructions.
+Creative ambition
 
-Review third-party instructions and scripts before execution.
+Think of this presentation as a combination of:
 
-Select only skills that genuinely improve presentation design and animation quality.
+- An Apple product launch
+- A cinematic technology keynote
+- An immersive Awwwards-winning website
+- A high-end motion graphics production
+- An interactive 3D digital experience
 
-3. Creative direction
+I want the audience to experience genuine visual wow moments.
 
-Create an immersive digital presentation inspired by:
+Persistent 3D environment
 
-- Apple product launch keynotes
-- Linear
-- Stripe
-- Vercel
-- Awwwards-winning websites
-- GSAP Showcase
-- Codrops creative animation experiments
+Where technically appropriate, create a persistent Three.js canvas that remains active throughout the presentation.
 
-The presentation must feel like a professionally designed interactive keynote, NOT a traditional PowerPoint presentation recreated in HTML.
+Instead of destroying the entire visual environment when changing slides, transition between different 3D scene states.
 
-Use the event's existing brand identity as the foundation, but elevate it through premium visual design and motion graphics.
+Animate camera position, camera targets, lighting, object positions, particle formations, materials and geometry as the presentation progresses.
 
-Prioritise:
+Create the impression that the audience is travelling through a continuous cinematic world.
 
-- Cinematic visual storytelling
-- Oversized editorial typography
-- Sophisticated colour palettes
-- Layered visual depth
-- Strong visual hierarchy
-- Beautiful custom illustrations
-- Generous whitespace
-- Dramatic section transitions
-- Varied slide compositions
-- Memorable opening and closing sequences
+Required 3D experiences
 
-Avoid generic AI-generated aesthetics, repetitive card grids, excessive gradients, stock-looking illustrations and text-heavy slides.
+Adapt the following experiences to the actual event content.
 
-4. Motion and animation
+1. Cinematic opening
 
-Animation should be a defining characteristic of this presentation.
+Create a dramatic 3D opening sequence where thousands of particles assemble into a meaningful object, event identity or logo.
 
-Use GSAP, modern CSS, SVG and other appropriate libraries to implement:
+Use cinematic camera movement, atmospheric lighting, depth and carefully choreographed typography.
 
-- Cinematic opening sequences
-- Kinetic typography
-- Staggered text reveals
-- Seamless slide transitions
-- Shared-element transitions
-- Object morphing
-- Animated numerical counters
-- Animated charts and graphs
-- Progressive diagram construction
-- Flowing connections between elements
-- Parallax and layered depth
-- Masked image reveals
-- Interactive visualisations
-- Ambient background motion
-- Particle effects
-- Presenter-controlled content reveals
-- Three.js or WebGL effects where they meaningfully enhance the experience
+2. Particle morphing
 
-Do not rely exclusively on basic fade-in animations.
+Create a particle system capable of smoothly transforming between multiple meaningful shapes.
 
-Choreograph animations using timelines so that each slide tells a visual story.
+For example:
 
-Motion should feel sophisticated and fluid, not distracting or gimmicky.
+- Sphere
+- Event logo
+- Connected network
+- Abstract wave
+- Relevant symbols
+- Meaningful geometric formations
 
-5. Presentation architecture
+Use smooth interpolations rather than abrupt object replacements.
 
-Create a dedicated presentation directory within the existing repository.
+3. Interactive 3D architecture
 
-Reuse existing assets, components and dependencies wherever appropriate.
+Convert suitable flat diagrams into genuinely three-dimensional environments.
 
-Choose the most suitable presentation architecture, considering Reveal.js, GSAP and custom HTML/CSS/JavaScript.
+Use:
 
-Avoid introducing unnecessary framework complexity.
+- Floating components
+- Layered platforms
+- Animated connections
+- Glowing data travelling between components
+- Exploded-view animations
+- Camera movement between system layers
+- Interactive component highlighting
 
-The finished presentation should support:
+The audience should be able to understand relationships through spatial storytelling.
 
-- Full-screen 16:9 presentation mode
-- Keyboard navigation
-- Touch navigation
-- Slide overview
+4. Cinematic camera transitions
+
+Use GSAP to animate Three.js camera positions and targets.
+
+Create transitions involving:
+
+- Camera fly-throughs
+- Orbital movements
+- Zooming into components
+- Pulling back to reveal larger systems
+- Moving between different perspectives
+- Seamless transitions between scenes
+
+Avoid conventional slide wipes where a cinematic camera transition would be more effective.
+
+5. Living 3D networks
+
+Where relevant, create animated interconnected networks containing:
+
+- Glowing nodes
+- Dynamic connections
+- Flowing data particles
+- Sequential activation
+- Expanding and collapsing clusters
+- Interactive highlighting
+
+6. Immersive backgrounds
+
+Create sophisticated, subtle 3D environments using:
+
+- Animated particle fields
+- Procedural waves
+- Atmospheric depth
+- Floating geometry
+- Shader-based effects
+- Dynamic lighting
+- Slow ambient movement
+
+Background effects must not compromise content readability.
+
+7. Spatial storytelling
+
+Use 3D transformations to communicate concepts.
+
+Where suitable:
+
+- Assemble objects to represent collaboration.
+- Separate objects to explain individual components.
+- Transform structures to demonstrate change.
+- Connect nodes to demonstrate relationships.
+- Move the camera to reveal additional information.
+
+Do not use 3D solely as decoration.
+
+8. Cinematic ending
+
+Create a memorable closing sequence that brings together visual elements from earlier in the presentation.
+
+Use a dramatic final particle formation, camera movement and event branding.
+
+Animation intensity
+
+Set the animation ambition to HIGH.
+
+At least 60% of the presentation's slides or major storytelling sections should contain meaningful real-time 3D elements.
+
+The opening, closing and major section transitions must feature substantial cinematic 3D animation.
+
+Do not satisfy this requirement by placing the same rotating sphere behind every slide.
+
+Each major 3D scene should have a distinct purpose and choreography.
+
+Presentation controls
+
+Preserve the existing presentation functionality.
+
+Implement:
+
 - Presenter-controlled animation sequences
+- Keyboard navigation
+- Fullscreen mode
 - Animation replay
-- Speaker notes
-- Interactive elements
-- Slide progress indicators
-- Responsive scaling
-- Reduced-motion accessibility
-- Print-friendly PDF export
-- Standalone HTML export with bundled dependencies for offline use
+- Predictable backwards navigation
+- Pause and resume where appropriate
+- Reduced-motion support
 
-Ensure animations reset or restore correctly when navigating between slides.
+Do not automatically advance slides unless explicitly configured.
 
-6. Develop the presentation narrative
+Performance
 
-Based on the existing event information, develop a compelling storyline and slide structure.
+Optimise for a normal laptop connected to a large event display.
 
-Think like a creative director producing a live keynote experience.
+Use efficient geometries, instancing, GPU-based animation where appropriate, capped device pixel ratios and adaptive visual quality.
 
-Each slide should have:
+Target smooth 60fps animation where hardware permits.
 
-- A clear purpose
-- One primary message
-- An intentional visual composition
-- A relevant animation sequence
-- A meaningful connection to the next slide
+Avoid excessive WebGL contexts, memory leaks and unnecessary rendering.
 
-Where appropriate, replace text explanations with animated diagrams, timelines, illustrations and interactive visualisations.
+Provide a graceful fallback if WebGL is unavailable.
 
-Determine the appropriate number of slides based on the available event content rather than forcing an arbitrary slide count.
+Preserve offline functionality by bundling dependencies and assets locally.
 
-7. Visual exploration
+Implementation workflow
 
-Before building the full presentation, create three distinct animated visual concepts using actual content from the event:
+1. Inspect the current presentation.
+2. Identify opportunities for meaningful 3D storytelling.
+3. Create a slide-by-slide 3D animation storyboard.
+4. Build a working cinematic opening sequence as the first implementation milestone.
+5. Render and inspect the opening in the browser.
+6. Extend the 3D visual language throughout the presentation.
+7. Implement reusable scene and animation components.
+8. Integrate Three.js and GSAP with the existing slide navigation.
+9. Test every scene and transition.
+10. Fix performance, rendering and visual quality issues.
 
-1. Cinematic keynote
-2. Futuristic interactive experience
-3. Premium editorial storytelling
+Quality assurance
 
-Each concept should include a sample opening slide, a content slide and a representative animation sequence.
+Use Playwright or integrated browser tools to inspect the actual rendered presentation.
 
-Make these concepts accessible through the browser so I can compare them.
+Capture screenshots at multiple points within animation sequences, not just static final frames.
 
-Use the strongest concept as the foundation, or ask me to select one if the creative directions are materially different.
+Where possible, capture short video recordings of the major animations.
 
-8. Build and validate
+Verify that:
 
-Use Playwright or the integrated VS Code browser tools to render and inspect the presentation.
+- Three.js is genuinely rendering visible 3D geometry.
+- Camera animations work correctly.
+- Particle morphing works smoothly.
+- Slide transitions are seamless.
+- Text remains readable.
+- Navigation does not break animation state.
+- There are no browser console errors.
+- The presentation works offline.
 
-For every slide:
+Acceptance criteria
 
-- Capture screenshots
-- Inspect visual composition
-- Test animation sequences
-- Check for text clipping and overflow
-- Check typography, spacing and alignment
-- Test interactive elements
-- Verify navigation
-- Check console errors
-- Test performance
-- Verify offline functionality
+The task is NOT complete if the result merely contains:
 
-Fix identified issues and repeat testing.
+- CSS fade-ins
+- Sliding text
+- Animated gradients
+- Flat SVG diagrams
+- Static images of 3D objects
+- A single decorative rotating sphere
 
-The presentation should run smoothly on a standard laptop connected to a large event display or projector.
+The result MUST demonstrate multiple distinct, meaningful, real-time Three.js scenes with choreographed animations and cinematic camera movements.
 
-Test readability at presentation distance.
+Preserve the existing event content, branding and repository functionality.
 
-Do not consider the presentation complete until the available visual and functional quality checks have actually been performed.
-
-9. Reusability
-
-Create a repository-level custom Copilot agent called Event Presentation Designer.
-
-Configure this agent to use the installed presentation, frontend design and animation skills.
-
-It should understand the existing event context and allow me to generate additional slides, redesign sections, enhance animations and create new presentations without repeating these instructions.
-
-Create reusable animation components and design tokens where appropriate, without overengineering the project.
-
-10. Deliverables
-
-Provide:
-
-- The completed interactive HTML presentation
-- A standalone offline HTML version
-- Editable source files
-- Visual concept previews
-- Slide screenshots
-- Reusable animation components
-- Custom Copilot agent configuration
-- Instructions for previewing, presenting and editing the presentation
-- A summary of quality assurance results
-
-Execution instructions
-
-Actually implement the solution using the available file editing, terminal and browser tools.
-
-Do not simply explain how to build it.
-
-Start by analysing the existing repository and identifying the relevant event context.
-
-Keep changes isolated to presentation-related functionality wherever possible.
-
-Make reasonable creative and technical decisions autonomously, while respecting existing repository conventions and security requirements.
-
-The ultimate objective is to produce an exceptional, memorable, highly animated event presentation that feels like a premium digital experience.
+Actually implement the changes. Do not simply describe the proposed improvements.
