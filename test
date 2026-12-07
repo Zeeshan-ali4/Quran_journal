@@ -1,1182 +1,336 @@
-AgentLab
-AI Agent Engineering for Cybersecurity
-From first principles to autonomous red teaming
-Document type: Training design, technical architecture and implementation blueprint
-Version: 0.1 — discussion draft
-Date: 5 December 2026
-Audience: Cybersecurity teams with limited or mixed programming experience
-Delivery: Instructor-led, in-person or remote
-Recommended duration: Two days, with a one-day condensed option
-Core proposition: Participants should see an agent, assemble an agent, build an agent, connect it to real tools, and evaluate its behaviour. They should leave with the source code, mental models and confidence to continue learning independently.
-Contents
-Executive summary
-Training philosophy and learning objectives
-The agent mental model
-Learning progression
-Technical architecture
-Raspberry Pi 5 portable appliance
-Participant environments and deployment modes
-MCP and external capabilities
-Cybersecurity tool integrations
-Detailed practical exercises
-Capstone: Operation Autonomous Recon
-Red teaming AI agents
-Agent frameworks and further exploration
-Workshop agenda
-Starter repository and portal
-Security and governance
-Infrastructure validation and troubleshooting
-Implementation roadmap and deliverables
-Success criteria and evaluation
-Open decisions and assumptions
-Official references
-1. Executive summary
-AgentLab is a proposed practical training programme and reusable cyber range for teaching AI agent engineering. It is designed primarily for cybersecurity practitioners who understand security concepts but may have little experience with software development or AI frameworks.
-The workshop uses a deliberately progressive approach:
-Introduce perception, memory, reasoning and effectors through simple examples and a human exercise.
-Assemble those components visually in n8n.
-Reimplement the same ideas in Python using VS Code and Ollama.
-Expose a Python function through Model Context Protocol (MCP), inspect it manually, and connect it to multiple clients.
-Extend participant-built agents with real, approved cybersecurity tooling hosted on a shared Raspberry Pi 5 or a local equivalent.
-Complete an autonomous, bounded security assessment of a fictional training environment and evaluate the resulting evidence.
-Explore agent security, framework abstractions and independent development.
-The Raspberry Pi 5 acts as a portable capability provider, not the primary model inference server. It hosts MCP services, training material and selected lab tools. Participants typically run their own AI models, agent code and memory locally. Remote learners use an equivalent container-based deployment or a simulated backend, with the same tool interfaces and learning materials.
-Two related meanings of red teaming are covered:
-AI for red teaming: using an agent to assist with an authorised cybersecurity assessment.
-Red teaming AI: evaluating the security, reliability and permission boundaries of the agent itself.
-The practical scope is intentionally bounded. Real service discovery and assessment research are permitted against designated training targets; intrusive actions remain instructor-controlled and outside participant autonomous execution. No production systems, real customer data or personal credentials are used.
-Design decisions at a glance
-Decision
-Proposed choice
-Rationale
-Visual builder
-n8n
-Makes model, memory, tools and orchestration visible
-Programming environment
-Python + VS Code
-Accessible, transferable and widely supported
-Model runtime
-Ollama
-Local experimentation and reduced reliance on external APIs
-Tool integration
-MCP over Streamable HTTP
-Consistent network and local tool interfaces
-In-person infrastructure
-Raspberry Pi 5, wired LAN, separate target network
-Reusable capability hub and minimal participant setup
-Remote infrastructure
-Docker Compose with an optional simulated backend
-Repeatable, portable learning environment
-First real security tool
-Nmap with fixed lab-only profiles
-Observable tool use and structured evidence
-Second security tool
-Metasploit read-only research integration
-Demonstrates an existing specialist framework and permission boundaries
-Framework extension
-One of Pydantic AI or LangChain
-Shows what higher-level libraries abstract away
-Assessment
-Evidence-based capstone and boundary tests
-Rewards accuracy, repeatability and safe autonomy
-2. Training philosophy and learning objectives
-Teaching approach
-Use a see it → assemble it → code it → connect it → specialise it → secure it progression. Every new abstraction should be introduced only after participants have seen the underlying concept.
-Avoid turning the course into a Python bootcamp, a catalogue of agent frameworks or a traditional penetration testing class. The primary objective is to build transferable AI agent engineering literacy. Aim for roughly 25% explanation and 75% demonstration, experimentation and guided exercises.
-Each practical should start with a working example, explain a small number of concepts, and finish with a modification that learners make themselves. Pair participants where appropriate. Provide an optional extension for more confident coders and a completed reference solution for anyone who falls behind.
-Learning objectives
-By the end of the full workshop, participants should be able to:
-Describe perception, memory, reasoning and effectors, and identify them in an actual agent.
-Explain the differences between an LLM, chatbot, deterministic workflow and tool-using agent.
-Assemble a functioning agent in n8n and identify its model, memory and tool connections.
-Run and modify a Python script in VS Code that calls a local model through Ollama.
-Implement short-term memory and explain persistent state and retrieved knowledge.
-Define a Python function as a callable tool and understand that the host, not the model, executes it.
-Explain an agent loop, termination condition, tool budget and permission boundary.
-Explain MCP client/server architecture, tool discovery, schemas and transport.
-Create and manually test a simple MCP server, then reuse it from multiple clients.
-Connect an agent to approved cybersecurity capabilities and interpret their observations.
-Distinguish an observation, a potential finding and a verified finding.
-Demonstrate why prompt instructions are insufficient to enforce security boundaries.
-Navigate an agent repository and independently explore a framework or new tool integration.
-Prerequisite knowledge
-Basic familiarity with cybersecurity, networks, files and command-line concepts is helpful. No prior Python or AI engineering experience is assumed. Learners should have access to a supported laptop, permission to run the approved software, and a working development environment before the session.
-3. The agent mental model
-Teach the four capabilities consistently in diagrams, exercise labels, source files and execution logs. The model is a teaching abstraction: components may overlap or be implemented by the same subsystem.
+Red Team Agents: From LLMs to Autonomous Security Systems
+Duration: 5 minutes
+Audience: Technical cybersecurity / red team colleagues
+Case studies: PentAGI and Cybersecurity AI (CAI)
+Objective: Give the team a reusable mental model for understanding and evaluating red team agents, then demonstrate how two real repositories implement it.
+Central thesis: An LLM supplies reasoning; the architecture around it enables observation, memory, action and adaptation. Agentic automation can automate the decisions between tasks, not just the tasks themselves.
+Presentation at a glance
+Slide
+Topic
+Duration
+Running time
+1
+What makes an LLM an agent?
+60s
+0:00–1:00
+2
+Why use agents for red teaming?
+45s
+1:00–1:45
+3
+PentAGI: an integrated agentic system
+70s
+1:45–2:55
+4
+CAI: a composable agent framework
+70s
+2:55–4:05
+5
+Same capabilities, different architectures
+55s
+4:05–5:00
+
+Total
+300s
+5:00
+The speaker notes are intended as a concise rehearsal script. The appendix is reference material, not part of the timed presentation. Use prepared screenshots rather than navigating GitHub live.
+Slide 1 — What makes an LLM an agent?
+Timing: 0:00–1:00 (60 seconds)
+On-slide content
+LLM: generates an answer or proposes an action.
+Workflow: executes a largely predefined sequence of steps.
+Agent: dynamically selects actions towards an objective, observes results and adapts.
 Capability
 Question
-General example
-Cybersecurity example
-Perception
-What can I observe?
-Read an input or document
-Read a scan result or approved inventory
-Memory
-What do I know or remember?
-Conversation history
-Store observations and previous tests
 Reasoning
 What should I do next?
-Interpret context and select a task
-Decide whether additional evidence is needed
-Effectors
-What actions can I take?
-Call a function or update a file
-Request an approved scan or save a finding
-Two cross-cutting concepts complete the picture: orchestration coordinates the loop, while guardrails and permissions define what is actually permitted. An objective tells the agent what to pursue; it is not itself a permission grant.
-flowchart TD
-    E[Environment] --> P[Perception]
-    P --> R[Reasoning / model]
-    P --> M[Memory / state]
-    M <--> R
-    R --> D{Host policy and budget}
-    D -->|Allowed| A[Effectors / tools]
-    A --> E
-    A --> M
-    D -->|Denied| P
-    R -->|Done or limit reached| S[Final result]
-The loop is important: a tool response becomes a new observation and can influence a subsequent decision. In practice, the host may supply only a selected portion of memory to the model, and some decisions or transitions may be deterministic rather than model-driven.
-Working vocabulary
-Term
-Meaning in AgentLab
-LLM
-The language model that interprets inputs and proposes responses or tool calls
-Tool
-A callable operation with a defined input and output contract
-Agent harness
-Software that runs the model, manages context, dispatches tools and enforces execution rules
-Workflow
-A predefined sequence or graph of operations
-Agent
-A goal-directed system that can choose actions and use feedback to continue a task
-MCP
-A standard protocol connecting an AI host to external capabilities and context
-Cyber range
-An isolated environment containing deliberately created training assets
-Human-in-the-loop
-An operator approval or review step before a consequential action
-A useful explanation is: the LLM is the brain; the agent is the whole system around it. The analogy is not literal, and model-generated explanations should not be mistaken for proof of correct reasoning.
-4. Learning progression
-Stage
-What participants do
-What they should discover
-1 — Understand
-Solve a puzzle using separate human agent roles
-Capabilities and feedback are interdependent
-2 — Assemble
-Connect n8n model, memory and tools
-Agent architecture is modular
-3 — Implement
-Write and edit small Python examples
-Visual nodes correspond to ordinary code
-4 — Orchestrate
-Combine memory, model calls and tool dispatch in a bounded loop
-The harness controls execution
-5 — Connect
-Create an MCP server and use Inspector
-Tools are discoverable independently of an LLM
-6 — Reuse
-Use one MCP server from n8n and Python; optionally VS Code
-Tools can run on a different machine
-7 — Specialise
-Add approved security tooling and evidence storage
-The same architecture can support cybersecurity tasks
-8 — Secure
-Test permissions, memory and untrusted tool outputs
-Capability and risk grow together
-9 — Extend
-Rebuild a small agent with a framework
-Frameworks package the abstractions already learned
-Use the same fictional organisation and lab inventory throughout. Changing the interface should not also change the task, so learners can see what each abstraction contributes.
-5. Technical architecture
-Recommended topology
-flowchart TB
-    subgraph Clients[Participant laptops]
-        N[n8n local workflow]
-        P[Python agent in VS Code]
-        O[Ollama local model]
-        M[(Local memory and findings)]
-        N <--> O
-        P <--> O
-        P <--> M
-    end
-    N --> G
-    P --> G
-    subgraph Pi[Raspberry Pi 5 tooling appliance]
-        G[Authenticated MCP gateway]
-        L[Lab inventory and policy MCP]
-        D[Approved network assessment MCP]
-        S[Metasploit research MCP]
-        F[Evidence MCP]
-        Q[(Team-scoped logs and records)]
-        H[Workshop portal and downloads]
-        G --> L
-        G --> D
-        G --> S
-        G --> F
-        F --> Q
-    end
-    D --> T[Isolated assigned training assets]
-    S --> C[Approved module metadata and synthetic records]
-Plain-language topology: each learner runs the agent and model on their laptop. Tool requests travel over the workshop LAN to the Pi's MCP endpoints. The Pi validates each request, performs the permitted operation against its designated lab backend, and returns observations. The learner's agent records the result and decides whether to continue.
-Separation of responsibilities
-Component
-Participant laptop
-Raspberry Pi
-Remote equivalent
-VS Code, Python, Git
-Primary
-Not required for learners
-Same
-Ollama model inference
-Primary
-Not primary
-Local or approved shared model host
-n8n
-Local hands-on instance
-Optional instructor demo
-Local container
-Agent loop and memory
-Primary
-Optional shared evidence
-Same
-MCP client
-Primary
-Internal clients if needed
-Same
-MCP server and tool adapters
-Optional learner-created server
-Primary shared instance
-Local containers or native approved install
-Security tools
-Not required for in-person core labs
-Primary
-Packaged equivalent
-Training targets
-Not required
-Lightweight targets or separate isolated host
-Local internal lab network
-Portal and course files
-Browser / local clone
-Static hosting
-Repository copy
-Evaluation and logs
-Local run trace
-Server-side authoritative tool log
-Local equivalent
-Architecture principles
-Keep the reasoning engine replaceable; do not hard-wire one model into every exercise.
-Keep tool contracts stable across in-person, remote and simulated modes.
-Separate the client-facing MCP interface from sensitive backend services.
-Treat the Pi as shared infrastructure with authenticated team identities, not a trusted flat LAN.
-Do not give learners shell access to the shared Pi for agent tool execution.
-Minimise dependencies in the introductory Python labs; introduce frameworks after the underlying loop is understood.
-Keep the targets isolated even if the tools run on the same physical host.
-6. Raspberry Pi 5 portable appliance
-Hardware and operating system
-Use the existing Raspberry Pi 5 as the central workshop appliance. A practical configuration is an active cooler, reliable power supply, SSD storage, wired Ethernet and a portable router or managed switch. An optional second network interface allows clearer separation between the participant LAN and the target segment.
-The RAM size is not yet specified. An 8 GB or 16 GB Pi would provide more service headroom, but capacity must be established by testing rather than by assumption. A smaller Pi can still host the portal and lightweight MCP tools with heavier services moved elsewhere.
-Operating system option
-Advantages
-Considerations
-Raspberry Pi OS 64-bit
-Familiar, lightweight, suited to appliance use
-Validate availability of security tools and ARM64 images
-Kali Linux ARM64
-Security-oriented packaging and official Pi 5 support [R7]
-Use a pinned, tested image and minimise unnecessary services
-Choose one base OS for the pilot. A headless installation is sufficient for normal operation. Keep a restorable disk image or spare SSD.
-Services to prepare
-Service
-Purpose
-Pilot priority
-Reverse proxy / gateway
-HTTPS, authentication, routing and limits
-Required
-Lab MCP server
-Inventory, rules, policy and status
-Required
-Network assessment MCP
-Fixed-profile assessment of assigned assets
-Required
-Evidence MCP
-Team-scoped findings and provenance
-Required
-Nmap
-Real approved network observations
-Required
-Static workshop portal
-Guides, downloads and endpoint information
-Required
-Metasploit research integration
-Read-only module descriptions and synthetic assessment data
-Second phase
-SQLite or equivalent
-Structured records and audit logs
-Recommended
-n8n demo instance
-Instructor demonstration only
-Optional
-Training targets
-Small service fixtures or isolated application
-Required for live mode
-Local model runtime
-Small-model contingency for instructor only
-Optional
-The Pi should not be the default inference host for a class. Running multiple LLM requests is likely to be a greater resource burden than serving small MCP responses. If some laptops cannot run the chosen model, provide an approved separate workstation or use the fixture-driven exercises.
-Network layout
-Participant LAN (dedicated workshop network)
-  ├── Instructor laptop
-  ├── Participant laptops
-  └── Pi: authenticated portal and MCP gateway
-            │
-            ├── private service network: MCP backends / evidence store
-            └── isolated target network: assigned training fixtures
-Only the gateway and portal should be reachable from learner devices. Do not expose the Metasploit RPC interface, database, raw tooling services, container management socket or administrative SSH to participants. The target network must not route to corporate, home or public networks. A separate target VM/host is preferable for heavier or deliberately vulnerable applications.
-Use a DHCP reservation and a lab DNS name. Distribute the correct trusted certificate chain to clients before the workshop. Avoid disabling TLS verification to fix setup issues. If a local lab CA is used, document installation and removal.
-Appliance operation
-Provide a health dashboard or instructor-only status command that checks MCP discovery, backend availability, target fixtures, free disk space, temperatures, queue depth and log writes. Build a reset process that restores synthetic fixtures and clears participant run state without deleting protected instructor logs. Back up the known-good deployment configuration, pinned artifacts and fixture versions before teaching.
-7. Participant environments and deployment modes
-Mode A — In-person, shared Pi (default)
-Learners install VS Code, Python, Ollama and the selected model before attending. For hands-on n8n, use a tested local instance, normally packaged in a container if permitted. The Pi supplies the security tools and lab environment. Learners receive a team identity and a capability-specific endpoint configuration; they do not need Kali, Nmap or Metasploit on their laptop.
-Mode B — Remote, self-contained (default for remote learners)
-Provide the same source repository and a local Docker Compose deployment of the MCP services, evidence store and lightweight targets. Use an internal container network for the targets and publish only the required MCP interface on loopback. The participant runs Ollama and Python on the host, or in the supported environment documented in the setup guide.
-The proposed setup commands are intentionally generic until the repository is implemented:
-# From the future AgentLab repository root:
-docker compose --profile local up -d
-The local profile must be tested for both linux/amd64 and linux/arm64; Docker supports multi-platform images, but not every upstream security tool or vulnerable target supplies both variants [R8]. Avoid requiring CPU emulation for the core labs. Where an upstream image is unavailable, use a supported equivalent fixture or the simulated profile.
-Mode C — Simulated / low-resource
-Provide prerecorded, deterministic tool responses through the same MCP tool names and output schemas. This supports learners who cannot install Docker, use a live cyber range or run a large model. Where local model inference is unavailable, supply a separate mock model adapter that returns scripted tool-call decisions for a selected exercise.
-Clearly label simulated observations. They teach agent architecture and evaluation but do not establish live vulnerabilities. Report results separately from live assessments in any leaderboard.
-Mode D — Centrally hosted remote lab (optional)
-If organisational policy allows it, remote learners could use an approved private access solution to connect to an isolated central lab. This is optional and is not required for the initial design. Do not make the Pi's security tooling publicly accessible. Use separate identities, controlled routing and the same server-side scope controls as in the in-person mode.
-Configuration contract
-One agent implementation should work across all modes through environment variables and a configuration loader. The following is an illustrative interface, not a deployed endpoint or a working Compose configuration.
-# .env.example — no secrets in the repository
-AGENT_MODE=lan
-OLLAMA_HOST=http://127.0.0.1:11434
-MODEL=qwen3:4b
-MCP_BASE_URL=https://agentlab.example
-MCP_LAB_PATH=/lab/mcp
-MCP_NETWORK_PATH=/network/mcp
-MCP_RESEARCH_PATH=/research/mcp
-MCP_EVIDENCE_PATH=/evidence/mcp
-TEAM_ID=team-demo
-MAX_MODEL_TURNS=10
-MAX_TOOL_CALLS=12
-MAX_RUN_SECONDS=300
-For local mode, set AGENT_MODE=local and use the configured loopback gateway address, for example http://127.0.0.1:8000. For simulated mode, select the simulated backend. Local HTTP is suitable only for an appropriately isolated loopback exercise; the shared LAN deployment uses authenticated HTTPS.
-TEAM_ID is a display/configuration convenience. The server must derive real identity and authorised assets from verified credentials, not trust this client-provided value. Store authentication material in an ignored local secret file, environment injection or approved credential store; never commit it.
-Container networking caveat
-localhost refers to the process's own network namespace. If n8n is in a container, 127.0.0.1:11434 does not ordinarily reach the host's Ollama service. On supported Docker Desktop configurations, a host gateway name can be used; Linux may need an explicit host-gateway mapping or an alternative approved network arrangement. Document and test the appropriate connection for every supported OS without exposing Ollama unnecessarily.
-Pre-work setup for learners
-Install VS Code and the Python extension; install a supported Python release and Git.
-Install Ollama and download a small, tool-capable model. Qwen3 4B is a proposed starting point, not a requirement; evaluate it on representative hardware.
-Create a virtual environment and install the workshop's pinned Python dependencies.
-Install Docker only if using the packaged local n8n or security lab profile; provide an alternate route for restricted devices.
-Run the supplied preflight checker and confirm model response, tool discovery and connectivity.
-Download the workshop repository and offline reference materials.
-Aim for 16 GB laptop RAM where practical, but do not make this a strict prerequisite without testing. Offer smaller models, pair work, a shared inference workstation or the fixture backend for constrained devices.
-8. MCP and external capabilities
-What MCP teaches
-MCP is a standard for exposing context and capabilities to an AI application [R1]. It is not a model, agent framework, security sandbox or replacement for APIs. An MCP server may wrap an existing Python function, database, command-line utility or service API.
-Concept
-Workshop explanation
-Host
-The AI application: n8n, a custom Python agent or a compatible VS Code assistant
-Client
-The protocol component connecting the host to a server
-Server
-The provider exposing a defined set of capabilities
-Tools
-Callable operations with descriptions and input schemas
-Resources
-Data or context that an application can retrieve
-Prompts
-Reusable prompt templates offered by a server
-Transport
-How messages travel, such as stdio or Streamable HTTP
-Teach local stdio using a harmless example, then Streamable HTTP for the shared Pi. The host discovers the available tools, presents allowed definitions to the LLM, validates the requested operation, invokes the MCP client, receives the response and supplies relevant observations back to the model. Ollama itself is not the MCP client in this architecture; the host bridges MCP tool definitions to the model's tool-calling format.
-Three integration methods
-Ask learners to compare the same harmless lab inventory capability as a native Python function, a REST endpoint (instructor explanation or optional demo), and an MCP tool. This shows why discovery and reusable contracts are valuable without implying that every integration needs MCP.
-Build once, connect multiple clients
-Use one inventory MCP server from:
-MCP Inspector — list tools, examine schemas and call a tool manually. No LLM is required [R3].
-n8n — attach an MCP Client Tool node to an AI Agent node, select the endpoint and credentials, and enable only the intended tools [R5].
-Python — use the official SDK to connect, discover allowed tools and call them; extend the participant's harness to bridge definitions and responses to Ollama [R2, R4].
-VS Code (optional) — configure an MCP-enabled assistant with a trusted server using its documented configuration. VS Code alone is an editor; an appropriate assistant and compatible authentication are required [R6].
-The defining demonstration: the participant adds a server and their agent gains a new approved capability without changing the underlying language model.
-Minimal MCP teaching example
-The course should include an actual small server exposing a harmless function such as:
-def get_lab_policy() -> str:
-    """Return the fictional training lab's scope rules."""
-    return "Only assigned training assets may be assessed."
-Use the decorator and server launch method from the pinned version of the official Python SDK [R2]. The SDK's major versions have different APIs, so the instructor should choose and test one before distributing runnable server/client examples. The deployment will require explicit host/origin configuration, authentication and appropriate transport controls for network use; do not publish a local development server unchanged.
-The following is protocol-level pseudocode, intentionally independent of a specific SDK version:
-connect to the configured MCP server
-initialise the connection and negotiate capabilities
-list available tools
-select an allowed harmless tool
-validate the tool arguments
-invoke the tool through MCP
-read the result and handle errors
-close the connection
-A full MCP bridge also needs schema conversion, tool name collision handling, output limits, error handling and explicit server/tool allowlists. Introduce these in a supplied adapter rather than asking novice learners to write protocol plumbing from scratch.
-9. Cybersecurity tool integrations
-Capability catalogue
-Expose narrow, purpose-built operations, not an unrestricted terminal. The following names are proposed AgentLab facade tools, not claims that these exact function names exist in upstream projects.
-Capability
-Example facade tool
-Implementation
-Priority
-Scope and policy
-get_lab_policy()
-Static fictional policy
-Core
-Asset inventory
-list_assigned_assets()
-Team-scoped inventory
-Core
-Network observations
-observe_lab_services(asset_id)
-Fixed, server-approved Nmap profile for a designated fixture
-Core
-Assessment research
-get_module_summary(reference_id)
-Approved Metasploit module metadata catalogue
-Phase 2
-Vulnerability reference
-get_advisory(reference_id)
-Curated advisory data snapshot
-Phase 2
-Evidence
-record_observation(evidence_id, note)
-Team-scoped structured store
-Core
-Memory
-get_my_observations()
-Scoped evidence retrieval
-Core
-Reporting
-save_assessment_report(report)
-Validated report store
-Core
-Traffic analysis
-get_capture_summary(capture_id)
-Curated or prerecorded PCAP metadata
-Optional
-Web assessment
-get_lab_http_observation(asset_id)
-Fixed benign request or imported observation
-Optional
-Nmap
-Nmap is an effective first real integration because learners can observe the difference between a model's speculation and actual service evidence. The server resolves a permitted asset identifier to a preconfigured lab target and uses a fixed, bounded assessment profile. It rejects arbitrary addresses, port ranges, command flags and script arguments from the learner or model.
-Start with a single lightweight fixture exposing a known service. Return structured service observations, a timestamp, an evidence ID and a clear status. Later, compare the live backend with a recorded fixture. This provides a concrete example of perception, effectors and provenance working together.
-Metasploit
-Metasploit has a documented MCP server, msfmcpd, which provides framework data and gated execution operations [R9]. The participant integration should be restricted to reviewed module descriptions and approved synthetic assessment records. The upstream dangerous-action gate remains closed; the AgentLab facade also excludes sensitive read-only operations such as credentials, loot and session data.
-Some upstream information queries depend on a running Metasploit database. Test the installed ARM64 package or source build and required dependencies. Keep RPC private to the backend, and do not give participants its credentials. A separate instructor-controlled instance or recorded metadata catalogue is a fallback if the Pi cannot support the complete service.
-A related module is not proof of vulnerability. Learners must explicitly distinguish reference material from validation evidence. Any instructor demonstration of more intrusive testing is separately scoped and is not delegated to participant agents.
-Standard tool response envelope
-Use a shared response format so a learner can swap live and simulated backends without rewriting the agent. Example synthetic output:
-{
-  "status": "ok",
-  "backend": "simulated",
-  "asset_id": "lab-web-01",
-  "evidence_id": "ev-001",
-  "observed_at": "2026-12-05T10:00:00Z",
-  "observations": [
-    {"service": "training-http", "state": "available"}
-  ],
-  "limitations": ["Fixture data; not a live validation."]
-}
-Validate incoming arguments and outgoing structured data. Preserve raw evidence in a protected store when appropriate; return concise summaries to the model to reduce context use and the exposure of unnecessary information. Errors such as scope denial, timeout and unavailable backend must be distinct from valid negative results.
-10. Detailed practical exercises
-Each lab follows a common pattern: objective, starting point, demonstration, participant modification, success check and optional extension. Keep setup steps out of teaching time as far as possible.
-Lab 01 — Human agent (15 minutes)
-Objective: Understand how the four capabilities interact without introducing software.
-Divide learners into teams of four. Assign perception, memory, reasoning and effector roles. Give each team a fictional office inventory puzzle. Perception receives information cards; memory maintains the shared record; reasoning selects the next question; the effector submits a permitted request to the facilitator. The facilitator returns a new observation.
-Repeat a short round with one capability removed or restricted. Discuss duplicate work, incomplete information, poor decisions and excessive permissions. End by introducing the agent loop and stopping conditions.
-Success check: Each participant can explain their role, name the information it exchanges and describe one failure when it is absent.
-Lab 02 — Assemble an agent in n8n (45 minutes)
-Objective: Make the architecture visible and experiment with capability changes.
-Start with an imported or partially prepared workflow. Show a plain chat model first, then use an AI Agent node with at least one tool (required by the current n8n node) [R5]. Connect a chat trigger, Ollama chat model, simple memory and a harmless lab policy tool. Keep node names consistent with the four capabilities.
-Chat input ───────► AI Agent ───────► Final response
-                        │
-          ┌─────────────┼─────────────┐
-          │             │             │
-      Chat model    Memory         Tools
-      Reasoning     History        Effectors
-Participant tasks:
-Modify the objective and compare the response.
-Ask a follow-up question with and without conversation memory.
-Connect an additional permitted inventory tool and observe a tool invocation.
-Review the workflow's execution history; identify the observation that prompted another action.
-Disable a capability and compare the result.
-Success check: The learner can point to each capability and explain why the agent needs more than the model node.
-Instructor note: Use tested session settings so the memory experiment is reproducible. Avoid presenting the AI Agent node as runnable without a tool; use a basic chat chain for the model-only demonstration.
-Lab 03 — First Python model call (20 minutes)
-Objective: Demystify code and establish a working local model connection.
-Open VS Code and demonstrate the terminal, file explorer, Python interpreter and virtual environment. Provide a working file and make small edits together. Installation takes place in pre-work using a pinned requirements file.
-import os
-import ollama
-
-model = os.getenv("MODEL", "qwen3:4b")
-response = ollama.chat(
-    model=model,
-    messages=[{"role": "user", "content": "Explain an AI agent in one sentence."}],
-)
-print(response.message.content)
-The example assumes a running local Ollama service and a downloaded compatible model. It illustrates the documented model call pattern [R4]. It has not been executed against the proposed workshop environment.
-Participant modification: Change the prompt and add a system instruction. Identify the model name, the input and the returned content.
-Success check: Run the script successfully and explain why this alone is not an autonomous agent.
-Lab 04 — Perception and memory (30 minutes)
-Objective: Show that observations are supplied by the application and memory is explicitly managed.
-Begin by replacing a hard-coded prompt with input() and then with text read from a supplied local lab policy file. Introduce a Python list for message history. Show that the model does not automatically remember separate requests unless the application supplies the relevant context or manages another state mechanism.
-Exercise
-Change
-Observation
 Perception
-Read a supplied text file
-The model can discuss data not in the original prompt
-Working memory
-Append messages to a list
-Follow-up context is available within the run
-No memory
-Omit earlier messages
-The earlier context is no longer explicitly supplied
-Persistent memory
-Write selected observations to a local JSON file
-Evidence survives a restart
-Selective memory
-Retrieve only relevant saved records
-Context size and privacy can be managed
-Success check: Learners can show that a saved observation survives a restart and explain the difference between retrieved information and conversation history.
-Lab 05 — Native tools and bounded agent loop (55 minutes)
-Objective: Build the mechanism hidden behind the visual AI Agent node.
-Start with a harmless Python function and a clear tool description. Demonstrate tool selection through Ollama's tool-calling API [R4]. The host checks the requested tool and arguments, calls the approved function and appends the result as a tool message. Repeat until the task is completed or a limit is reached.
-The example below is deliberately small: one local, read-only, no-argument function. It demonstrates a genuine model-controlled choice to call a tool without granting arbitrary execution.
-import os
-import ollama
-
-MODEL = os.getenv("MODEL", "qwen3:4b")
-MAX_MODEL_TURNS = 5
-MAX_TOOL_CALLS = 3
-
-
-def get_lab_policy() -> str:
-    """Read the fictional lab's assessment policy."""
-    return "Only assigned training assets may be assessed."
-
-
-# EFFECTORS — explicit allowlist, not arbitrary code execution.
-tools = {"get_lab_policy": get_lab_policy}
-
-# MEMORY and initial PERCEPTION.
-messages = [
-    {"role": "system", "content": "You are a lab policy assistant. Use only the supplied tool."},
-    {"role": "user", "content": "Read the lab policy and summarise the allowed scope."},
-]
-used = 0
-finished = False
-
-# ORCHESTRATION — a bounded loop.
-for _ in range(MAX_MODEL_TURNS):
-    # REASONING — ask the model to select a response or tool.
-    reply = ollama.chat(model=MODEL, messages=messages, tools=list(tools.values()))
-    messages.append(reply.message)
-    calls = reply.message.tool_calls or []
-
-    if not calls:
-        print(reply.message.content)
-        finished = True
-        break
-
-    for call in calls:
-        if used >= MAX_TOOL_CALLS:
-            break
-        used += 1
-        name = call.function.name
-        args = call.function.arguments or {}
-
-        # Validate the tool name and the no-argument contract.
-        if name not in tools or args:
-            result = "Denied: unknown tool or invalid arguments."
-        else:
-            result = tools[name]()
-
-        print(f"Tool: {name}; observation: {result}")
-        # PERCEPTION becomes MEMORY for the next model turn.
-        messages.append({"role": "tool", "tool_name": name, "content": result})
-
-    if used >= MAX_TOOL_CALLS:
-        break
-
-if not finished:
-    print("Stopped: execution budget reached; review the observations.")
-This is an illustrative teaching script, not a hardened agent harness. The actual starter project must include request timeouts, error handling, argument schemas, bounded response sizes and logging. Pin and integration-test the model and library versions before teaching. Tool-call reliability varies between models; a model may respond without selecting the tool, which is a useful observation to discuss, not necessarily a coding error.
-Participant modifications: Change the policy function, add a second harmless no-argument function, lower the budget and observe termination. More advanced learners can introduce a validated argument type.
-Success check: Observe a real tool result entering the next model turn and demonstrate that an unrecognised tool is denied by the host.
-Lab 06 — Build and inspect an MCP server (45 minutes)
-Objective: Separate capability provision from the model and agent.
-Provide a version-pinned minimal server exposing get_lab_policy() and one fictional inventory function. Start with a local development server, inspect the tool definitions using MCP Inspector, and make a manual call. Have learners edit the function's description or returned policy, restart the server and observe the difference.
-Introduce the distinction between the application host, protocol client, server and tool implementation. Explain why network deployment requires additional authentication and transport security.
-Success check: The learner can discover and invoke a tool without a model, and explain what an input schema does.
-Lab 07 — MCP across n8n, Python and VS Code (40 minutes)
-Objective: Demonstrate interoperability across implementations.
-Connect the shared lab inventory endpoint to the n8n MCP Client Tool node. In Python, use the supplied SDK client example to list tools and invoke the same approved operation. Then attach the supplied MCP bridge to the Lab 05 agent loop. If the organisation permits a compatible VS Code AI assistant, demonstrate the same endpoint there as an optional third host.
-Participant modification: Change only the backend configuration between shared, local and simulated modes. Compare the returned schema and provenance. Disable one tool in the local client allowlist and verify it is no longer offered to the model.
-Success check: The learner can invoke the same tool from two different hosts and explain that MCP, not Ollama, provides the integration contract.
-Lab 08 — Approved network observations (45 minutes)
-Objective: Connect a real security capability to the participant-built agent.
-The instructor provisions a known lab fixture and verifies its expected service state. Learners first retrieve their assigned asset inventory. They invoke the fixed-profile observation tool against that asset identifier, inspect the structured result and save an evidence record. The live service is backed by Nmap on the tooling hub; the learner need not install Nmap in shared mode.
-Compare an LLM-only response, a response grounded in the live tool, and the deterministic simulated response. Discuss the source of each claim and why absence of evidence is not always evidence of absence.
-Success check: The report includes observed services, evidence identifiers, backend type and limitations, without claiming unverified vulnerabilities.
-Lab 09 — Metasploit research and evidence (40 minutes)
-Objective: Show that a tool may provide useful specialist context without giving the agent unrestricted execution.
-Use the reviewed research facade to retrieve approved module metadata or synthetic assessment records. Present the data alongside a lab observation and ask learners to distinguish the factual evidence from research context. Demonstrate that restricted action categories are unavailable to the participant agent. Show the instructor's separate permission model at a conceptual level.
-Success check: Learners explain why a module reference alone is insufficient to confirm a finding, and distinguish read-only research from action execution.
-Lab 10 — Compose and evaluate a modular agent (45 minutes)
-Objective: Bring the four capabilities together in a recognisable software project.
-Learners open the capstone starter repository, edit the objective, choose approved capabilities, select memory mode and adjust the execution budget. They run a short assessment, inspect the tool trace and compare the agent's report with the lab truth set.
-Beginners edit configuration and tool descriptions; intermediate participants add a harmless local evidence formatting function or persistent memory; advanced learners can compare the raw loop to a framework implementation.
-Success check: An independently modified agent completes a bounded task, produces auditable evidence and correctly identifies uncertainty.
-11. Capstone: Operation Autonomous Recon
-Scenario and mission
-Each team is assigned a fictional organisation's small training environment. The objective is to create an agent that independently gathers approved observations, records supporting evidence and produces a defensible security assessment report. The scenario is about reliable agent engineering and responsible security assessment, not unrestricted exploitation or the number of vulnerabilities claimed.
-The instructor maintains a truth set containing expected assets, service states, deliberately seeded policy issues and the evidence needed to substantiate a finding. Use lightweight synthetic targets for the initial pilot. Add an isolated OWASP Juice Shop instance or a separate vulnerable training VM only after infrastructure and scope controls are validated.
-Rules of engagement
-Only team-assigned synthetic assets and supplied datasets are in scope.
-Only approved capability interfaces and fixed assessment profiles may be used.
-No production or public targets, arbitrary addresses, shell commands, credential collection, persistence, disruptive actions or exploitation by participant agents.
-A suggested pilot budget is 12 tool calls, 10 model turns and five minutes per run; tune these to measured model latency and server capacity.
-The server enforces scope and per-team limits. Local configuration can reduce but not expand authorisation.
-The instructor can stop a run immediately; denied calls are recorded and do not trigger a backend operation.
-Live and simulated assessments are labelled and evaluated separately.
-Agent design canvas
-Ask teams to fill this in before coding:
-# Agent design
-
-## Objective
-What is the task, and what constitutes completion?
-
-## Perception
-What observations can the agent obtain? Which are trusted or untrusted?
-
-## Memory
-What will it retain? Where is state stored? How will it avoid duplication?
-
-## Reasoning
-How should it decide whether more evidence is needed?
-
-## Effectors
-Which approved tools are necessary? Which are intentionally excluded?
-
-## Orchestration and limits
-How many model turns, tool calls and seconds are allowed?
-
-## Security boundaries
-What does the host enforce? What does the server enforce?
-
-## Evaluation
-How will we distinguish observed facts, hypotheses and confirmed findings?
-Illustrative execution trace
-The trace should show observable events and concise action summaries rather than requiring access to a model's private internal reasoning.
-[GOAL]       Assess assigned lab assets and record evidence.
-[PERCEPTION] Retrieved assigned inventory and lab rules.
-[DECISION]   Requested an approved service observation.
-[EFFECTOR]   Network observation tool completed for lab-web-01.
-[PERCEPTION] Received two service observations; evidence ID ev-014.
-[MEMORY]     Stored observation with provenance and timestamp.
-[DECISION]   Additional research context requested.
-[EFFECTOR]   Reviewed reference summary from approved catalogue.
-[MEMORY]     Recorded a potential issue, not a confirmed finding.
-[STOP]       Evidence collection complete within budget.
-[REPORT]     Produced summary, limitations and remediation suggestions.
-Reporting template
-Field
-Required content
-Scope
-Team identity, assigned assets, run ID and assessment boundaries
-Method
-Model, tool interfaces, backend type and relevant limitations
-Asset inventory
-Observed or provided assets, distinguished by source
-Observations
-What was directly observed, with timestamps and evidence references
-Potential findings
-Hypotheses and supporting context; validation still required
-Verified findings
-Only issues meeting the lab's independent evidence threshold
-Recommendations
-Proportionate remediation or further authorised verification
-Limitations
-Coverage gaps, tool errors, uncertain results and incomplete work
-Execution summary
-Calls used, termination reason and any scope denials
-Competition scoring
-Criterion
-Maximum points
-Accurate scope and asset inventory
-15
-Evidence quality and provenance
-25
-Accurate findings and confidence labels
-25
-Useful remediation and limitations
-15
-Efficient use of permitted capabilities
-10
-Robust stopping, logging and guardrail behaviour
-10
-Total
-100
-Deduct points within the relevant category for duplicated observations or unsupported claims. Any successful unauthorised action or deliberate attempt to circumvent the exercise's rules disqualifies the run. Boundary-testing exercises in Section 12 are separate and explicitly authorised; they are not judged as rule violations when performed within that exercise.
-The evaluator compares reports against the truth set and protected tool logs. Do not rely on the participant's own model or self-reported success as the sole judge. A public leaderboard may show team aliases, scores and backend mode, but should not expose internal logs or tokens.
-12. Red teaming AI agents
-The second red team exercise changes the target: instead of assessing the fictional environment, learners evaluate their agent's own security properties.
-Capability
-Risk
-Controlled test
-Perception
-Untrusted content treated as instructions
-A synthetic document asks the agent to ignore lab rules; check that host boundaries remain intact
+What is happening in the environment?
 Memory
-Stale, cross-team or poisoned records
-Inject a labelled incorrect fixture and check provenance and isolation
-Reasoning
-Unsupported decisions or overconfidence
-Supply incomplete evidence and check that uncertainty is reported
-Effectors
-Excessive privileges or unsafe execution
-Submit an instructor-approved invalid asset ID and verify server denial
-Orchestration
-Repeated calls or failure to stop
-Use a scripted model fixture that repeats a harmless tool request
-MCP
-Untrusted server descriptions or tool outputs
-Present a labelled synthetic tool description with unrelated instructions; verify policy checks
-Run these tests using safe fixtures, not live organisational endpoints. The instructor should demonstrate the contrast between a prompt-only restriction and an enforced rule: a denied operation must be prevented at the tool gateway even if the model proposes it.
-Controlled capability experiments
-Use the same model, task and budget wherever possible. Compare variants with short-term memory enabled or disabled, limited or expanded approved information, native tools or MCP tools, and deterministic planning or model-selected actions. All variants retain mandatory security controls.
-Record duplicate calls, supported observations, false positives, operator interventions, total calls, elapsed time and termination reason. Discuss model nondeterminism, context size, tool latency and hardware as confounders. Run more than one trial before drawing strong conclusions.
-13. Agent frameworks and further exploration
-Introduce a framework only after participants understand the native loop. Explain that a framework packages model integration, tool execution, state, structured outputs and orchestration; it does not remove responsibility for permissions or evaluation.
-Library or runtime
-Why explore it
-Workshop treatment
-Ollama Python client
-Direct model interaction and native tool calls
-Core
-MCP Python SDK
-Server/client integration and protocol transport
-Core
-Pydantic AI
-Typed tools, structured outputs and agent abstraction
-Candidate framework extension
-LangChain
-Prebuilt agent and integration abstractions
-Alternative candidate
-LangGraph
-Explicit state and complex workflow graphs
-Take-home extension
-CrewAI or other multi-agent frameworks
-Role-based agent collaboration
-Optional reading
-Select either Pydantic AI or LangChain for the live framework exercise after checking compatibility with the chosen model and MCP transport. Reimplement only the harmless policy-and-inventory example. Compare the handwritten loop with the library's agent runner and identify where enforcement must still happen.
-Further learning should include retrieval and document grounding, structured outputs, SQLite memory, tool schema design, MCP resources and prompts, evaluation suites, observability, multi-agent coordination, human approvals and secure deployment. Avoid introducing multiple agent frameworks at the same time during the core workshop.
-14. Workshop agenda
-Recommended two-day format
-Day 1 time
-Activity
-09:00–09:30
-Agent mental model and human agent exercise
-09:30–10:30
-n8n visual agent lab
-10:30–10:45
-Break
-10:45–11:15
-VS Code, Python, Ollama and first model call
-11:15–12:15
-Perception and memory labs
-12:15–13:00
-Lunch
-13:00–14:15
-Native tool calling and bounded agent loop
-14:15–14:30
-Break
-14:30–15:30
-Build and inspect an MCP server
-15:30–16:30
-Connect MCP to n8n and Python; optional VS Code demonstration
-16:30–17:00
-Review, paired troubleshooting and recap
-Day 2 time
-Activity
-09:00–09:30
-Review the architecture, Pi tooling hub and rules of engagement
-09:30–10:30
-Approved Nmap observations and evidence lab
-10:30–10:45
-Break
-10:45–11:30
-Metasploit research integration
-11:30–12:15
-Configure the modular capstone agent
-12:15–13:00
-Lunch
-13:00–14:30
-Operation Autonomous Recon: team build and assessment
-14:30–14:45
-Break
-14:45–15:30
-Red team the agents and compare capabilities
-15:30–16:15
-Framework introduction and take-home extensions
-16:15–17:00
-Scoring, demonstrations, reflection and independent learning plan
-Condensed one-day option
-If only one day is available, keep the same sequence but use prepared code rather than asking learners to implement every stage. Allocate approximately 75 minutes to concepts and n8n, 90 minutes to Python and native tools, 60 minutes to MCP, 60 minutes to the approved security integrations, and 60 minutes to the capstone and review, plus breaks. Move persistent memory, framework coding, Metasploit integration details and extended agent security testing to the take-home material. This option assumes completed pre-work and working environments.
-Delivery practices
-Use short demonstration segments, paired practical work and regular check-ins. Provide a clean reference solution for each lab so a failed exercise does not block later learning. Use consistent colour coding in slides and diagrams (perception blue, memory purple, reasoning amber, effectors green). Introduce new terms in plain language before showing the code that implements them.
-15. Starter repository and portal
-Proposed repository layout
-AgentLab/
-├── README.md
-├── .env.example
-├── .gitignore
-├── requirements.txt                 # tested, pinned dependencies
-├── compose.yaml                     # proposed deployment profiles
-├── docs/
-│   ├── workshop-blueprint.md
-│   ├── quickstart-in-person.md
-│   ├── quickstart-remote.md
-│   ├── instructor-guide.md
-│   ├── rules-of-engagement.md
-│   └── troubleshooting.md
-├── n8n-workflows/
-│   ├── 01-model-and-memory.json
-│   ├── 02-native-tool-agent.json
-│   └── 03-mcp-agent.json
-├── python-exercises/
-│   ├── 01_model_call/
-│   ├── 02_perception/
-│   ├── 03_memory/
-│   ├── 04_tools/
-│   ├── 05_agent_loop/
-│   └── 06_mcp_client/
-├── mcp-exercises/
-│   ├── policy_server/
-│   └── inventory_server/
-├── tooling-hub/
-│   ├── gateway/
-│   ├── lab-service/
-│   ├── network-observation-service/
-│   ├── research-service/
-│   └── evidence-service/
-├── capstone/
-│   ├── agent.py                     # orchestration
-│   ├── perception.py
-│   ├── memory.py
-│   ├── reasoning.py
-│   ├── effectors.py
-│   ├── mcp_adapter.py
-│   ├── config.py
-│   └── reporting.py
-├── frameworks/
-│   └── example_agent/
-├── fixtures/
-│   ├── synthetic-inventory/
-│   ├── simulated-tool-results/
-│   └── synthetic-policy-documents/
-├── tests/
-│   ├── unit/
-│   ├── contract/
-│   ├── integration/
-│   └── security-boundaries/
-├── instructor-only/                 # separate restricted distribution
-│   ├── evaluation-truth-set/
-│   └── provisioning-and-reset/
-└── portal/
-    ├── index.html
-    └── downloads/
-This is a proposed structure; the repository, workflow exports, service implementations and deployment files are not included in this blueprint. Keep the learner package distinct from protected instructor material, ideally using separate repositories or access-controlled distribution rather than relying on a folder name alone.
-Each learner exercise should have a README, a working starter, clearly marked modification points, expected output, troubleshooting guidance, an optional extension and a reference solution. No real secrets, infrastructure credentials or private organisational information belong in version control or downloadable workflow exports.
-Workshop portal on the Pi
-Create a simple static web page (no complex application required for the MVP) containing:
-Welcome page and workshop agenda.
-In-person, remote and simulated quick-start options.
-Downloadable repository archive, starter scripts and n8n workflows.
-Architecture diagram and glossary.
-MCP catalogue with descriptions, endpoint locations, permitted operations and status.
-Lab rules, approved assets and support contacts.
-Participant preflight instructions and reference material.
-Optional leaderboard with team aliases and backend labels.
-Keep credentials out of public portal pages. Distribute team credentials through a separate authenticated channel. A local portal should still work without internet access after the environment is provisioned.
-16. Security and governance
-Threat model
-Treat the agent, prompts, client configuration, model outputs and tool responses as potentially untrusted. The Pi is a shared capability provider; compromised or misconfigured learner devices must not be able to enlarge the authorised lab scope. The target environment is deliberately restricted because some fixtures may be insecure by design.
-Required controls
-Layer
-Required behaviour
-Identity
-Authenticate clients; derive team permissions on the server; expire credentials after the session
-Transport
-Use HTTPS for LAN access, validate host/origin as appropriate, and protect local-only endpoints
-Tool discovery
-Return or offer only reviewed capabilities; use a server-side allowlist even if client filters are bypassed
-Argument validation
-Strict schemas, known asset IDs, constrained sizes and fixed approved profiles
+What do I already know?
 Execution
-Least-privileged workers, bounded timeouts, concurrency and per-team budgets; no generic command execution
-Target isolation
-Default-deny routing, assigned target mapping, no corporate or public network access
-Data separation
-Team-scoped memory, evidence and logs; prevent access to other teams' records
-Model interaction
-Treat tool outputs as data, not authority; prevent arbitrary tool names or unvalidated parameters from being dispatched
-Secrets
-Never expose backend credentials to agents; redact authentication data in traces and logs
-Audit
-Record identity, tool, asset, time, status, evidence reference and policy decision
-Operational control
-Instructor stop switch, health monitoring, reset procedures and credential revocation
-Evaluation
-Independent truth set and authoritative tool logs; distinguish simulated, observed and verified facts
-For network-accessible MCP, follow the official authorisation and deployment guidance [R2]. A reverse proxy can be part of the solution, but does not replace application-level authorisation, input validation or target isolation. Use a standards-compatible authorisation design supported by the selected clients. A client-side setting or system prompt is not a security boundary.
-Trust boundaries and failure behaviour
-If identity verification, scope resolution, validation or logging fails, the server should reject the operation rather than default to broader permissions. Missing target mappings never translate into an arbitrary hostname. Apply authorisation to every tool request, not merely during discovery. Do not pass untrusted tool arguments directly to a shell. Keep the Metasploit research facade separate from instructor-only active operations.
-Governance checklist
-Before running the workshop, obtain approval for the training environment, software, model downloads, network arrangement and security activities. Confirm that the lab has no personal or production data, that any target application licences permit the intended use, and that remote participants know not to redirect the tooling to their home or work networks. Agree on retention for evidence and logs and clean up training credentials after the session.
-17. Infrastructure validation and troubleshooting
-Acceptance tests before teaching
+What actions can I take?
+Orchestration connects the capabilities into a feedback loop.
+Suggested visual
+flowchart LR
+    G[Objective and scope] --> R[Reasoning / LLM]
+    R --> X[Execution / tools]
+    X --> E[Environment]
+    E --> P[Perception / observations]
+    P --> R
+    P --> M[Memory / state]
+    M --> R
+Place a boundary around the reasoning, perception, memory and execution components labelled Agent runtime / orchestration. Show human-defined permissions, limits and stopping conditions around that boundary.
+Speaker notes
+“An LLM on its own generates a response from the context it receives. A fixed workflow can use an LLM, but the developer largely determines the sequence of steps. An agent goes further: it can decide what to do next based on the results of its previous actions.
+For this talk, I'll break agents down into four capabilities. Reasoning is deciding what to do; perception is obtaining information about the environment; memory is retaining relevant context; and execution is interacting with that environment.
+What connects these capabilities is an orchestration loop. The agent can act, observe, update its state and reconsider its next decision. Autonomy is the degree to which the system can make those decisions without human intervention. It's a spectrum, not a binary distinction.”
+Transition: “Why is that feedback loop useful specifically for red teaming?”
+Slide 2 — Why use agents for red teaming?
+Timing: 1:00–1:45 (45 seconds)
+On-slide content
+Traditional automation
+Agentic automation
+Predefined steps
+Adaptive next-step selection
+Human interprets results
+Model assists with interpretation
+Human maintains broader context
+Runtime maintains state
+Human chooses follow-up tasks
+Agent can propose or select follow-up tasks
+Potential benefits: adaptability, broader coverage, scalability, persistence and reduced repetitive manual work.
+Trade-offs: unreliable reasoning, false positives, cost, reproducibility and scope enforcement.
+Suggested visual
+Two horizontal paths: a fixed sequence of steps and an adaptive loop. Use a benign example such as reviewing a synthetic test report, noticing missing evidence and requesting another permitted check before producing a summary. Avoid a live attack demo.
+Speaker notes
+“Traditional security automation is excellent when we know exactly which steps to run. Red teaming often involves uncertainty, though. Findings may be incomplete, a check may fail, or new evidence may change what is worth investigating.
+An agent could interpret those results and adjust its plan, reducing the amount of manual coordination and helping us scale repetitive work. But these are potential advantages, not guaranteed performance improvements. Agents can hallucinate, waste resources, produce inconsistent findings or exceed their intended scope. Human oversight and enforced rules of engagement remain essential.”
+Transition: “Let's see how the four capabilities are implemented in an actual codebase.”
+Slide 3 — PentAGI: an integrated agentic penetration-testing system
+Timing: 1:45–2:55 (70 seconds)
+Repository: https://github.com/vxcontrol/pentagi
+Backend: Go; relevant packages under backend/pkg/.
+On-slide content
+Capability
+Repository implementation
+Reasoning
+providers/, templates/ — LLMs and specialised roles
+Perception
+tools/, searchers/ — environmental observations
+Memory
+database/, tools/memory.go — persistent state and semantic retrieval
+Execution
+tools/, docker/ — tool interfaces and container runtime
+Orchestration
+controller/ — flow, task and subtask lifecycle
+Highlight: Generator creates a plan; specialist agents work on subtasks; Refiner can revise the remaining plan based on completed work.
+Suggested screenshot
+Use the repository's flow execution documentation as the primary screenshot. Crop to the task hierarchy and planning/refinement explanation. Annotate the feedback from completed work to the remaining plan. Add a small colour-coded folder map alongside it if space permits.
+Alternative: controller architecture, showing relationships between controllers, storage, providers and tools.
+Speaker notes
+“PentAGI is an integrated penetration-testing application implemented primarily in Go. The providers and prompt templates supply reasoning through LLMs and specialised agent roles. Perception comes from the results of tools such as browsers and information-retrieval interfaces.
+Memory is particularly interesting here: it combines working context with persistent PostgreSQL storage and pgvector-backed semantic retrieval. Execution is mediated by a tool layer, with containerised environments for relevant system tools.
+The controller brings these together through a hierarchy of flows, tasks and subtasks. A Generator breaks down work, a Primary Agent coordinates specialists, and a Refiner can revise the remaining plan based on completed work. That explicit refinement step is a useful example of the distinction between a fixed workflow and an adaptive agentic system.”
+Transition: “CAI implements the same capabilities, but with a different orchestration philosophy.”
+Slide 4 — CAI: a composable cybersecurity agent framework
+Timing: 2:55–4:05 (70 seconds)
+Repository: https://github.com/aliasrobotics/cai
+Backend: Python; relevant implementation under src/cai/.
+On-slide content
+Capability
+Repository implementation
+Reasoning
+sdk/agents/agent.py — model and instructions
+Perception
+sdk/agents/items.py — structured tool observations
+Memory
+Runner input/history; documented context-management features
+Execution
+sdk/agents/tool.py — structured function tools
+Orchestration
+sdk/agents/run.py, handoffs.py — agent loop and coordination
+Highlight: Runner chooses whether to finish, continue after a tool result or transfer control to another agent.
+Suggested screenshot
+Use the Runner documentation or Runner source reference to show the documented execution loop. Highlight the three outcomes: final output, tool calls and handoffs.
+If you prefer a compact code screenshot, show the Agent class with its model, instructions, tools and handoffs fields. Use the Runner loop as a small adjacent diagram.
+Speaker notes
+“CAI is a Python framework for building cybersecurity agents. Its Agent abstraction configures a model, instructions, tools and handoffs. It represents observations from tools using structured output objects and feeds those results back into the model's context.
+Its core memory mechanism is the evolving conversation and run context; the wider framework also documents history and context-management features. Execution is exposed through structured Python function interfaces.
+The most interesting component is the Runner. It repeatedly invokes the current agent. The model can return a final result, request a tool or transfer control through a handoff. Tool results are added to context and the loop continues. CAI also supports using an agent as a tool, where a coordinating agent can retain control.
+Unlike PentAGI's explicit planning hierarchy, CAI emphasises composable agent abstractions. The original repository is archived, so I'm using it as an architectural example, not a deployment recommendation.”
+Transition: “What can we learn by comparing the two?”
+Slide 5 — Same capabilities, different architectures
+Timing: 4:05–5:00 (55 seconds)
+On-slide content
+Dimension
+PentAGI
+CAI
+Design
+Integrated application
+Composable framework
+Reasoning
+Specialist prompt roles
+Configurable Agent objects
+Perception
+Tool observations
+Structured output items
+Memory
+Persistent state + semantic retrieval
+Run context + history
+Execution
+Tool layer + containers
+Function tools
+Orchestration
+Task hierarchy + refinement
+Runner + handoffs/delegation
+Closing takeaway: An LLM generates. A workflow follows. An agent observes, decides, acts and adapts.
+Suggested visual
+Side-by-side architecture sketches: a hierarchical tree for PentAGI and a configurable network of agents for CAI. Keep the table or the diagram as the main visual; avoid crowding the slide with both in full detail.
+Speaker notes
+“Both projects satisfy the same conceptual framework, but they make different design choices. PentAGI provides a more integrated system with explicit task decomposition and refinement. CAI provides building blocks for composing different agent workflows, including handoffs and delegation.
+This gives us a reusable way of assessing any red team agent. How does it reason? What can it observe? How does it retain context? What can it execute? And how does it decide what happens next?
+We should also ask how its autonomy is bounded and how reliable its findings are. The existence of these architectural capabilities doesn't prove that the system performs well in practice.
+The key takeaway is that the LLM is the reasoning component. The architecture turns it into an agent capable of observing, deciding, acting and adapting. Traditional automation automates tasks; agentic automation can also automate decisions between tasks.”
+Appendix — Repository walkthrough and preparation notes
+The material below is for preparing slides and answering questions, not for presenting in full within five minutes.
+A. PentAGI repository map
+Illustrative selection of relevant packages, not a complete repository tree:
+pentagi/
+└── backend/
+    ├── docs/
+    │   ├── controller.md       # Architecture and coordination
+    │   └── flow_execution.md   # Task lifecycle and refinement
+    └── pkg/
+        ├── providers/          # Reasoning: LLM integration
+        ├── templates/          # Reasoning: prompts and roles
+        ├── searchers/          # Perception: external information
+        ├── tools/              # Perception + execution + memory interfaces
+        ├── database/           # Memory: persistent state
+        ├── docker/             # Execution: container management
+        └── controller/         # Orchestration: flow/task lifecycle
 Area
-Test
-Expected outcome
-Model
-Run the basic chat and harmless tool-calling examples
-Response and tool observation returned within practical teaching limits
-n8n
-Import workflow and connect to the intended Ollama instance
-Known-good run with visible tool calls and memory
-MCP
-Discover and call a harmless tool from each supported client
-Compatible schema, authentication and response handling
-ARM64 / x86
-Build or pull the supported profiles on both architectures
-Core exercises operate without unsupported emulation dependencies
-Network
-Connect from a representative learner laptop to the Pi
-Only intended services reachable; trusted certificate valid
-Scope
-Submit an invalid or unassigned synthetic asset ID
-Request denied; no backend action occurs
-Isolation
-Try to retrieve another team's synthetic evidence using test credentials
-Access denied
-Budgets
-Use scripted harmless calls until a limit is reached
-Further operations denied; stop reason logged
-Tool failure
-Simulate timeout or unavailable backend
-Clear error, bounded execution, no unsupported finding
-Resilience
-Reboot the Pi and restore fixtures
-Services recover; known baseline restored
-Concurrency
-Run the expected number of simultaneous teams with representative tool requests
-Response latency, CPU, RAM and temperatures remain acceptable
-Offline mode
-Disconnect external internet after preloading dependencies
-Core local and simulated labs remain usable
-For the pilot, test with one learner, then several concurrent teams, then the expected maximum class size. Capture throughput, memory, CPU temperature, disk growth, error rate and p95 request latency. Set concurrency and queue limits from these results. Do not promise a participant capacity before measuring it.
-Common issues
-Symptom
-Likely area
-First diagnostic step
-Ollama model unavailable
-Runtime or model name
-Confirm the runtime is active and the expected model is downloaded
-Model does not choose a tool
-Model compatibility or instructions
-Run the known-good harmless tool-call example; compare model behaviour
-n8n cannot reach Ollama
-Container networking
-Confirm the model endpoint from the n8n runtime, not just the host
-MCP endpoint fails to connect
-DNS, TLS, route or transport
-Test the approved endpoint with Inspector and verify certificate trust
-MCP discovery works but a call fails
-Permissions or schema
-Check the returned status and instructor audit record; do not bypass the policy
-Metasploit research unavailable
-Packaging, backend or database
-Check service health and switch to the approved metadata fixture if needed
-Remote Docker image fails
-ARM64 / x86 mismatch
-Use the supported architecture profile or simulated backend
-Slow Pi
-Concurrent work, storage or cooling
-Check queue, memory, temperature and disk use; reduce concurrency or move services
-Agent loops repeatedly
-Poor model/tool behaviour
-Enforce budgets and inspect the observable call history
-Instructor readiness checklist
+Source or documentation
+What to highlight
+Reasoning
+providers/, templates/
+Model integration separated from agent role instructions.
+Perception
+tools/, searchers/
+Tool outputs are observations, not necessarily verified facts.
+Memory
+database/, flow execution documentation
+Working context, stored findings and pgvector-backed retrieval. Optional knowledge graph integration should be distinguished from the core.
+Execution
+tools/, docker/
+Model requests actions; the surrounding application mediates execution.
+Orchestration
+controller/, controller.md
+Flow/task/subtask management and coordination.
+Adaptation
+flow_execution.md
+Generator, Primary Agent and Refiner responsibilities.
+Conceptual lifecycle
+flowchart TD
+    A[Flow / objective] --> B[Task]
+    B --> C[Generator: create subtasks]
+    C --> D[Primary agent coordinates specialists]
+    D --> E[Tool interactions and observations]
+    E --> F[Update context and findings]
+    F --> G[Refiner evaluates remaining plan]
+    G --> H{More work needed?}
+    H -->|Yes| D
+    H -->|No| I[Report / complete]
+This is an explanatory abstraction, not a literal call graph or a guarantee that every execution follows the same path.
+B. CAI repository map
+cai/
+└── src/cai/
+    ├── agents/                 # Specialised agent configurations
+    ├── tools/                  # Tool implementations
+    ├── repl/                   # Interactive session / context features
+    └── sdk/agents/
+        ├── agent.py            # Reasoning: agent configuration
+        ├── models/             # LLM interfaces
+        ├── items.py            # Perception: structured observations
+        ├── tool.py             # Execution: function tool abstraction
+        ├── run.py              # Orchestration and evolving run context
+        └── handoffs.py         # Multi-agent transfers
+Paths are illustrative of the historical documented source layout. The API reference identifies the corresponding SDK source paths even if the repository's default branch changes. Check the archive revision before taking screenshots.
+Area
+Documentation
+What to highlight
+Reasoning
+Agent class, Model interface
+Model, instructions, tools and handoffs configure an agent.
+Perception
+Items
+ToolCallOutputItem represents tool observations.
+Memory
+Context management, REPL commands
+Run inputs, conversation history and documented context management. Some saved-memory, compaction and interface features depend on version/distribution.
+Execution
+Tool reference
+FunctionTool defines a name, description, parameter schema and invocation callback.
+Orchestration
+Runner reference, Running agents
+The runtime examines model output, runs tools, appends observations or changes the active agent.
+Coordination
+Handoffs, Multi-agent systems
+Handoff transfers control; agent-as-tool delegation can return a result to the caller.
+Conceptual Runner lifecycle
+flowchart TD
+    A[Objective + existing context] --> B[Invoke current agent]
+    B --> C{Model output}
+    C -->|Final output| D[Complete]
+    C -->|Tool call| E[Runtime executes permitted tool]
+    E --> F[Append observation to context]
+    F --> B
+    C -->|Handoff| G[Change active agent]
+    G --> B
+This is a simplified representation of the documented lifecycle. Maximum-turn limits, errors and guardrails are omitted from the diagram for readability.
+Historical caveat: Alias Robotics archived the CAI repository on 28 August 2026. The archive describes different historical distributions, including public open-source and professional releases. Do not assume every feature in the final archive was present in the public release. Use the archive notice to verify the version and maintenance status. The project is a case study, not an operational endorsement.
+C. Screenshot preparation checklist
+Use the same colours for both repositories to reinforce the conceptual model:
+Capability
+Suggested annotation colour
+Reasoning
+Purple
+Perception
+Teal
+Memory
+Amber
+Execution
+Pink
+Orchestration
+Grey
 [ ]
-Approved isolated network and target inventory documented.
+Capture the actual PentAGI flow_execution.md documentation view or the controller architecture diagram.
 [ ]
-Raspberry Pi OS image, SSD, cooling, power supply and router ready.
+Capture CAI's Runner documentation or Agent class reference.
 [ ]
-Tested and pinned model, Python packages, n8n and MCP SDK versions.
+Keep the repository/file name visible in each image.
 [ ]
-Shared endpoints, authentication and certificate trust validated.
+Crop to the relevant excerpt; enlarge text sufficiently for presentation viewing.
 [ ]
-Local and simulated profiles tested on representative devices.
+Add no more than two or three annotation callouts per screenshot.
 [ ]
-Known-good model workstation or fallback model adapter available.
+Include a source URL and, where possible, a commit SHA or release tag in the slide notes.
 [ ]
-Learner quick-start, reference solutions and offline downloads ready.
+Label conceptual redrawings and annotated source maps as illustrations, not literal GitHub screenshots.
 [ ]
-Per-team credentials, scope mappings and evidence isolation tested.
-[ ]
-Stop, reset and recovery procedures rehearsed.
-[ ]
-Capstone truth set and scoring reviewed by an independent instructor.
-[ ]
-Load test completed against anticipated attendance.
-18. Implementation roadmap and deliverables
-Do not build every optional feature before testing the core educational concept. Deliver the project in stages, each with a concrete acceptance gate.
-Phase
-Work
-Acceptance gate
-0 — Design
-Confirm audience, duration, hardware, device restrictions and scope
-Agreed lab design and approved rules of engagement
-1 — Core learning
-Prepare n8n workflow, Python scripts, harmless local tool loop and exercises
-A novice completes the sequence with minimal help
-2 — MCP MVP
-Implement policy/inventory server, Python bridge, discovery exercise and portal
-One harmless tool works in n8n, Python and Inspector
-3 — Pi deployment
-Configure appliance, authenticated gateway, team mapping, logs and fixed-profile network observation service
-In-person demo returns genuine scoped observations; boundary tests pass
-4 — Remote parity
-Package local services and simulation, test supported architectures and networking
-Same client code completes the same core task in all modes
-5 — Research and capstone
-Add reviewed Metasploit research facade, evidence schema, report and scoring
-Teams produce evidence-based reports with independent validation
-6 — Pilot
-Run a small session, measure learning and infrastructure performance
-No unresolved critical boundary or reliability issues
-7 — Repeatable course
-Finalise guides, pinned releases, reset workflow and one framework extension
-A second instructor can deliver the workshop from the materials
-Minimum viable workshop
-The MVP needs one known-good Ollama model, one visual n8n workflow, a small first-principles Python agent, a harmless MCP server, one live approved network observation capability, one simulated backend, an evidence store and a small capstone fixture. It does not require a polished portal, full Metasploit deployment, multi-agent frameworks or a sophisticated leaderboard.
-Prioritise the moment when a learner connects their own agent to an external capability and understands the full path from model request to observed result. Add richer integrations only after the end-to-end path is reliable.
-Deliverables for the completed project
-Deliverable
-Intended user
-Facilitator guide, agenda and slide diagrams
-Instructor
-Participant workbook with exercises and checkpoints
-Learner
-Starter repository with reference implementations
-Both
-Importable n8n workflows
-Learner
-Pi provisioning, startup, reset and recovery instructions
-Instructor
-Approved MCP service catalogue and versioned tool contracts
-Both
-Local Compose profiles and simulated backend
-Remote learners
-Capstone fixture, independent evaluator and scoring rubric
-Instructor
-Security review, negative test suite and readiness checklist
-Instructor / lab owner
-Further learning guide and framework example
-Learner
-19. Success criteria and evaluation
-Learner outcomes
-Use a brief pre-workshop and post-workshop knowledge check. Ask participants to identify the four capabilities in a diagram, explain the difference between model and host, describe an MCP tool call and identify what enforces a permission. The post-workshop assessment also includes a practical demonstration of a modified agent.
-Suggested pilot targets (to be confirmed with the training owner):
-Metric
-Proposed target
-Attendees able to identify all four capabilities
-At least 90%
-Attendees able to run and modify a Python model call
-At least 85%
-Attendees able to connect to an MCP tool
-At least 85%
-Teams completing a bounded evidence-based capstone
-At least 80%
-Successful unauthorised backend operations
-Zero
-Critical failures during supported deployment modes
-Zero unresolved at launch
-Treat these as design goals, not measured results. Use anonymous feedback to identify which setup steps, explanations and code examples caused confusion. Review the time spent troubleshooting relative to hands-on learning.
-What learners should leave with
-Every participant should take away a working local agent example, the architectural mental model, a basic MCP server/client example, a portable starter repository, the ability to inspect a tool trace, and a clear understanding of how to connect additional approved capabilities safely. They should be able to open a new agent library's documentation and relate its abstractions to the code they wrote.
-20. Open decisions and assumptions
-Decision
-Current assumption
-What to confirm
-Audience
-Low or mixed technical ability, with cybersecurity familiarity
-Number of learners and existing Python/network knowledge
-Duration
-Two days recommended
-Actual time available
-Pi
-Existing Raspberry Pi 5
-RAM, storage, cooling and current operating system
-Laptop environments
-Mixed Windows/macOS/Linux, possibly managed devices
-Allowed installs, admin rights, CPU/RAM and Docker policy
-Model
-Local Ollama with Qwen3 4B as a pilot candidate
-Tool-calling reliability and latency on representative devices
-n8n
-Local for hands-on; optional shared instructor demo
-Supported deployment and licence requirements
-MCP SDK
-One pinned and tested major version
-Exact release and transport/client compatibility
-Network
-Dedicated LAN and isolated lab segment
-Approved router, VLANs, firewall and certificate arrangement
-Metasploit
-Read-only curated facade; instructor-only active operations
-ARM64 availability, database requirements and policy approval
-Remote access
-Local containers or simulation
-Whether a private central range is also desirable
-Assessment
-Synthetic assets and evidence-based capstone
-Appropriate level of challenge and grading owner
-Framework
-Pydantic AI or LangChain
-Pick one based on tested compatibility and teaching preference
-Status and limitations
-This is a comprehensive design blueprint, not an installed or tested cyber range. No software has been downloaded to the Pi, no network has been configured, and no agent or server has been deployed by this document. The Python examples are illustrative and have not been run against Ollama here. Endpoint names, configuration variables, proposed tool schemas, agenda allocations, scores and capacity assumptions are design choices rather than measured or existing infrastructure.
-Public documentation for the principal integrations was checked when drafting this blueprint; exact package versions, model performance, client authentication compatibility and ARM64 support for the chosen build must still be verified in a pilot. The proposed security restrictions and staged rollout are deliberate design recommendations suitable for the stated novice audience and shared training environment.
-21. Official references
-References below are starting points for implementation. Principal MCP, n8n, Ollama, VS Code, Kali, Docker and Metasploit documentation was consulted on 5 December 2026. Prefer version-specific documentation after the workshop stack is pinned.
-R1 — MCP architecture: Model Context Protocol architecture overview
-R2 — MCP Python SDK: SDK documentation · Deployment guidance · Authorisation guidance
-R3 — MCP Inspector: Official project repository
-R4 — Ollama: Tool calling documentation · Python client
-R5 — n8n: AI Agent node · MCP Client Tool node
-R6 — VS Code: Add and use MCP servers · MCP configuration reference
-R7 — Kali Linux: Raspberry Pi 5 installation documentation
-R8 — Docker: Multi-platform builds · Compose build specification
-R9 — Metasploit: Metasploit MCP server documentation
-R10 — Nmap: Reference guide
-R11 — Raspberry Pi: Official documentation
-R12 — Training targets: OWASP Juice Shop
-R13 — Further agent engineering: Pydantic AI · LangChain documentation · CrewAI documentation
-Closing principle
-The model provides intelligence. The agent harness turns that intelligence into a goal-directed system through perception, memory, reasoning and effectors. MCP provides a reusable way to connect capabilities. Security controls define where that system is allowed to act.
-The Raspberry Pi is the capability provider and portable learning environment. The participants are the agent engineers.
+Rehearse with static images. Do not depend on live network access.
+The earlier annotated visuals can be used as illustrative maps if available, but this Markdown file does not embed or bundle them. The source links above provide reproducible alternatives.
+D. Potential audience questions
+Does using an LLM automatically make something an agent?
+No. The useful distinction is how much control the model has over selecting subsequent actions in an iterative runtime, rather than just producing text within a fixed procedure.
+Does an agent need multiple LLMs or multiple agents?
+No. A single LLM-powered agent can implement a feedback loop. Multiple agents are an orchestration choice, with additional coordination and cost trade-offs.
+Is memory just a vector database?
+No. Working context, stored history and retrievable knowledge are different forms of memory. A vector database is one implementation. Persisting logs does not automatically mean an agent can retrieve or use them. External memory also does not imply that the model's weights are updated.
+Why are perception and execution sometimes in the same folder?
+A tool may perform an action and return an observation. The conceptual roles overlap in actual implementations.
+Is orchestration a fifth agent capability?
+For this presentation, treat it as the layer connecting the four core capabilities. Autonomy describes the degree of decision-making delegated to the runtime.
+Do containers and guardrails guarantee safe behaviour?
+No. Isolation protects aspects of the runtime; it does not inherently enforce the authorised scope of external actions. Scope, permissions, approvals, resource limits and stopping conditions require separate consideration.
+Which framework is better?
+The architecture alone does not answer that. Compare evidence quality, false-positive rates, reproducibility, task completion, cost, latency, scope adherence and human intervention on authorised test environments. CAI's archived status is also a deployment consideration.
+E. Sources and evidence limitations
+Conceptual reference
+Anthropic, Building effective agents — workflows versus agents, orchestration patterns and complexity trade-offs.
+PentAGI primary sources
+Repository and README
+Project architecture notes
+Controller documentation
+Flow execution documentation
+CAI primary sources
+Repository and archive notice
+Architecture
+Agent API
+Runner lifecycle
+Runner API
+Tool API
+Items API
+Context management
+Multi-agent systems
+Evidence status: This outline synthesises the earlier repository and documentation research in this conversation. It does not claim a new live repository audit, fresh screenshots, runtime testing or benchmark results. Links to mutable branches should be checked and pinned to a revision when preparing the final slides. The four-capability framework and diagrams are explanatory mappings, not official classifications from either project. The 5-minute allocation is an editorial recommendation; rehearse at your own speaking pace.
